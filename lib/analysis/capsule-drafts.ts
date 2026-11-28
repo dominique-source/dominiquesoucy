@@ -11,7 +11,7 @@ type Capsule=StudioProject["capsules"][number];
  */
 export function createDraftsFromAnalysis(project:StudioProject):Capsule[]{
   const moments=project.analysis?.moments||[];
-  const existing=new Set(project.capsules.map(c=>c.title.trim().toLocaleLowerCase("fr-CA")));
+  const existing=new Set(project.capsules.filter(c=>c.timingSource!=="unmatched").map(c=>c.title.trim().toLocaleLowerCase("fr-CA")));
   const rangeKey=(start:number,end:number)=>`${start.toFixed(1)}:${end.toFixed(1)}`;
   const usedRanges=new Set(project.capsules.filter(c=>c.end>c.start).map(c=>rangeKey(c.start,c.end)));
   const slots=Math.max(0,40-project.capsules.length);
@@ -22,7 +22,7 @@ export function createDraftsFromAnalysis(project:StudioProject):Capsule[]{
     .flatMap(m=>{
       const title=m.title.slice(0,100);
       const key=title.trim().toLocaleLowerCase("fr-CA");
-      const audioRange=findQuotedRange(m.excerpt,project.timedWords);
+      const audioRange=m.sourceRange??findQuotedRange(m.excerpt,project.timedWords);
       const range=audioRange?toProjectRange(audioRange,project.timeline.offsets.audio,
         project.timeline.duration):null;
       const timingKey=range?rangeKey(range.start,range.end):null;

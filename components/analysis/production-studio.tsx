@@ -10,6 +10,7 @@ import { resolveBackdrop } from "@/lib/analysis/studio-backdrops";
 import { StudioBackdropPicker } from "./studio-backdrop-picker";
 import { TranscriptVideoPreview } from "./transcript-video-preview";
 import { BubbleWorkshopSimple } from "./bubble-workshop-simple";
+import { timedSourcePassages } from "@/lib/analysis/passages";
 import { createDraftsFromAnalysis } from "@/lib/analysis/capsule-drafts";
 import { freshProject, MAX_PROJECT_MEDIA_BYTES, episodeCode, eventFor, reviewAfterTimingChange, type StudioProject } from "@/lib/analysis/project";
 import type { SourceFiles, SourceKey } from "@/lib/analysis/multicam";
@@ -320,8 +321,9 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
     setError("");setTranscriptionFailure(null);
   };
   async function analyzeTranscriptText(transcript:string){
+    const timedPassages=timedSourcePassages(latest.current.timedWords);
     const response=await fetch("/api/analysis",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({consent:true,lang,transcript})});
+      body:JSON.stringify({consent:true,lang,transcript,...(timedPassages.length?{timedPassages}:{})})});
     if(!response.ok){
       const body=await response.json().catch(()=>null) as {error?:string}|null;
       throw Error(body?.error||"ANALYSIS_FAILED");
@@ -337,7 +339,7 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
     const capsules=[...prepared.capsules,...drafts];
     modify({
       transcript,analysis:value,selectedMoment:0,stage:"editing",
-      capsules,selectedCapsuleId:prepared.selectedCapsuleId||capsules[0]?.id||"",
+      capsules,selectedCapsuleId:drafts.find(draft=>draft.end>draft.start)?.id||prepared.selectedCapsuleId||capsules[0]?.id||"",
     });
     record("analysis",fr?`Analyse IA terminée : ${value.moments.length} extraits, ${drafts.length} capsules préparées`:
       `AI analysis complete: ${value.moments.length} highlights, ${drafts.length} clips prepared`,"success");
@@ -779,7 +781,7 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
               onClick={()=>setPreviewBlock(open?null:{video:previewVideo,start:line.start,projectId:project.id})}>
               {open?(fr?"Fermer":"Close"):(fr?"Voir la vidéo":"Watch video")}
             </button>}
-            {open&&previewVideo&&<TranscriptVideoPreview video={previewVideo} label={label}
+            {open&&previewVideo&&<TranscriptVideoPreview key={`${project.id}:${line.start}`} video={previewVideo} label={label} fr={fr}
               start={line.start} end={line.start+20}/>}
           </div>;
         })}

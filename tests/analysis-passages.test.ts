@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseEditorialResponse } from "../lib/analysis/editorial-response";
 import { createDraftsFromAnalysis } from "../lib/analysis/capsule-drafts";
 import { freshProject, projectSchema } from "../lib/analysis/project";
-import { sourcePassages, groundedMoments } from "../lib/analysis/passages";
+import { sourcePassages, groundedMoments, timedSourcePassages } from "../lib/analysis/passages";
 
 test("candidate passages use verbatim original transcript, without rewriting quotations", () => {
   const transcript = [
@@ -74,4 +74,33 @@ test("a long timestamped transcript can produce and save 20 AI-selected drafts d
     ...moment, title: `Nouveau titre ${index}`,
   }));
   assert.deepEqual(createDraftsFromAnalysis(project), []);
+});
+
+test("AI selection uses the chosen block's own timestamps even for repeated speech", () => {
+  const phrase = ["Le", "texte", "se", "répète."];
+  const project = freshProject();
+  project.timeline.duration = 702;
+  project.timedWords = [0, 200].flatMap(start => phrase.map((word, i) => ({
+    word, start: start + i, end: start + i + 0.8,
+  })));
+  project.transcript = "Texte complet ponctué différemment.";
+  const passages = timedSourcePassages(project.timedWords).map((block, i) => ({ ...block, id: i + 1 }));
+  const result = parseEditorialResponse({
+    synopsis: "Analyse",
+    themes: [],
+    editorial_cautions: [],
+    moments: [{ passage_id: 2, title: "Deuxième occurrence", rationale: "", model_id: 4,
+      sourceRange: { start: 0, end: 10 } }],
+  }, passages);
+  assert.ok(result);
+  const { original_count, ...analysis } = result;
+  assert.equal(original_count, 1);
+  project.analysis = analysis;
+  assert.deepEqual(analysis.moments[0].sourceRange, { start: 200, end: 203.8 });
+  const [draft] = createDraftsFromAnalysis(project);
+  assert.equal(draft.timingSource, "automatic");
+  assert.equal(draft.start, 199.8);
+  assert.equal(draft.end, 204);
+  project.capsules = [draft];
+  assert.ok(projectSchema.safeParse(project).success);
 });

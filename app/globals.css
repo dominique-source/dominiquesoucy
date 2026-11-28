@@ -197,27 +197,6 @@ a:hover {
   align-items: center;
   gap: 1.5rem;
 }
-.shop-header-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--accent);
-  text-decoration: none;
-  font-size: clamp(.75rem, 1.5vw, .95rem);
-  font-weight: 700;
-}
-.shop-header-link:hover {
-  text-decoration: underline;
-  text-underline-offset: .25em;
-}
-@media (max-width: 380px) {
-  .site-header .wordmark img {
-    max-width: 58px;
-  }
-  .site-header .header-actions {
-    gap: 6px;
-  }
-}
 .language {
   display: flex;
   gap: 0.15rem;
@@ -1528,3 +1507,17 @@ a:hover {
   .studio-transcript-row { grid-template-columns: 1fr; }
   .studio-transcript-row button { justify-self: start; }
 }
+
+.studio-transcript-player {
+  grid-column: 1 / -1;
+  width: min(100%, 25rem);
+}
+.studio-transcript-player video { width: 100%; display: block; }
+.studio-transcript-controls {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  font-variant-numeric: tabular-nums;
+}
+.studio-transcript-controls input { min-width: 0; flex: 1; accent-color: var(--accent); }
+.studio-transcript-controls span { white-space: nowrap; }

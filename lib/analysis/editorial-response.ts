@@ -2,7 +2,7 @@ import { z } from "zod";
 import { groundedMoments, type SourcePassage } from "./passages";
 import { analysisResult } from "./schema";
 
-const selection = analysisResult.shape.moments.element.omit({ excerpt: true }).extend({
+const selection = analysisResult.shape.moments.element.omit({ excerpt: true, sourceRange: true }).extend({
   passage_id: z.number().int().positive(),
 }).strip();
 

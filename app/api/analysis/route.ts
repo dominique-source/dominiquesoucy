@@ -26,17 +26,17 @@ export async function POST(request: Request) {
     if (!(await limit(`analysis:${user.key}`, 6, 900)) ||
         !(await limit("analysis-global", 40, 900)))
       return json({ error: "RATE_LIMITED" }, 429);
-    if (Number(request.headers.get("content-length") || 0) > 60000)
+    if (Number(request.headers.get("content-length") || 0) > 200000)
       return json({ error: "TOO_LARGE" }, 413);
     const raw = await request.text();
-    if (raw.length > 60000) return json({ error: "TOO_LARGE" }, 413);
+    if (raw.length > 200000) return json({ error: "TOO_LARGE" }, 413);
     let input: unknown;
     try { input = JSON.parse(raw); }
     catch { return json({ error: "BAD_REQUEST" }, 400); }
     const parsed = analysisInput.safeParse(input);
     if (!parsed.success) return json({ error: "BAD_REQUEST" }, 400);
-    const { transcript, lang } = parsed.data;
-    const passages = sourcePassages(transcript);
+    const { transcript, lang, timedPassages } = parsed.data;
+    const passages = timedPassages?.map((passage, index) => ({ ...passage, id: index + 1 })) ?? sourcePassages(transcript);
     if (passages.length === 0) return json({ error: "NO_SOURCE_PASSAGES" }, 422);
     const passageCatalogue = passages.map(p => `[${p.id}] ${p.text}`).join("\n");
     const response = await fetch("https://api.openai.com/v1/responses", {
