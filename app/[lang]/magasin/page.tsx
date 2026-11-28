@@ -19,9 +19,9 @@ export default async function ShopPage({ params }: ShopProps) {
       <article className="manifesto-hero manifesto-product">
         <Image
           className="manifesto-cover"
-          src="/assets/journey-v6/manifeste-couverture.webp"
-          width={296}
-          height={444}
+          src="/assets/manifeste/page-1.webp"
+          width={651}
+          height={973}
           sizes="(max-width: 680px) 55vw, 220px"
           alt={fr ? "Couverture du manifeste Arts sportifs" : "Cover of the Arts Sportifs manifesto"}
         />
@@ -35,8 +35,8 @@ export default async function ShopPage({ params }: ShopProps) {
             <strong>{fr ? "10 $ CA" : "CA$10"}</strong>
             {fr ? " · Mise en vente à venir" : " · Available for purchase soon"}
           </p>
-          <Link className="manifesto-button" href={`/${lang}/manifeste`}>
-            {fr ? "Découvrir le manifeste" : "Discover the manifesto"}
+          <Link className="manifesto-button" href={`/${lang}/manifeste#extrait`}>
+            {fr ? "Lire les premières pages" : "Read the opening pages"}
             <span aria-hidden="true">→</span>
           </Link>
         </div>
