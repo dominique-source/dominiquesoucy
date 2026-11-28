@@ -8,6 +8,7 @@ import { EpisodeDashboard, type EpisodeRow } from "./episode-dashboard";
 import { defaultChroma } from "@/lib/analysis/chroma-key";
 import { resolveBackdrop } from "@/lib/analysis/studio-backdrops";
 import { StudioBackdropPicker } from "./studio-backdrop-picker";
+import { TranscriptVideoPreview } from "./transcript-video-preview";
 import { BubbleWorkshopSimple } from "./bubble-workshop-simple";
 import { createDraftsFromAnalysis } from "@/lib/analysis/capsule-drafts";
 import { freshProject, MAX_PROJECT_MEDIA_BYTES, episodeCode, eventFor, reviewAfterTimingChange, type StudioProject } from "@/lib/analysis/project";
@@ -64,6 +65,7 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
   const [files,setFiles]=useState<SourceFiles>({});
   const uploading=false;
   const [segments,setSegments]=useState<{completed:number;total:number}|null>(null);
+  const [previewBlock,setPreviewBlock]=useState<{video:File;start:number;projectId:string}|null>(null);
   const [transcriptionProgress,setTranscriptionProgress]=useState("");
   const [cleanupBusy,setCleanupBusy]=useState(false);
   const [cleanupFeedback,setCleanupFeedback]=useState("");
@@ -559,6 +561,8 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
   const timestampedLines=Array.from(transcriptBlocks).sort(([a],[b])=>a-b).map(([start,words])=>({
     start,label:`${timestamp(start)}–${timestamp(start+20)}`,text:words.join(" "),
   }));
+  const previewVideo=files.main;
+  const selectedPreview=previewBlock?.projectId===project.id&&previewBlock.video===previewVideo?previewBlock.start:null;
   const analysisInProgress=busy==="analyze"||busy==="transcribe";
   const analysisAction=<div className="studio-analysis-action">
     <label className="analysis-consent"><input type="checkbox" checked={consent} disabled={analysisInProgress}
@@ -762,7 +766,23 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
     </>)}
     {step(2,fr?"TRANSCRIPTION":"TRANSCRIPT",`${project.transcript.length} / 26 000`,<>
       {!!timestampedLines.length&&<div className="studio-transcript-lines" aria-label={fr?"Transcription par blocs de 20 secondes":"Transcript in 20-second blocks"}>
-        {timestampedLines.map(line=><p key={line.start}><strong>{line.label}</strong> {line.text}</p>)}
+        {!previewVideo&&<p className="analysis-note">{fr?
+          "Reconnecte le MP4 source pour voir les aperçus.":
+          "Reconnect the source MP4 to watch previews."}</p>}
+        {timestampedLines.map(line=>{
+          const open=selectedPreview===line.start&&activeSection==="analysis";
+          const label=fr?`Aperçu vidéo ${line.label}`:`Video preview ${line.label}`;
+          return <div className="studio-transcript-row" key={line.start}>
+            <p><strong>{line.label}</strong> {line.text}</p>
+            {previewVideo&&<button type="button" className="analysis-secondary"
+              aria-expanded={open} aria-label={open?(fr?`Fermer ${label}`:`Close ${label}`):label}
+              onClick={()=>setPreviewBlock(open?null:{video:previewVideo,start:line.start,projectId:project.id})}>
+              {open?(fr?"Fermer":"Close"):(fr?"Voir la vidéo":"Watch video")}
+            </button>}
+            {open&&previewVideo&&<TranscriptVideoPreview video={previewVideo} label={label}
+              start={line.start} end={line.start+20}/>}
+          </div>;
+        })}
       </div>}
       <button type="button" className="analysis-secondary" disabled={!project.transcript}
         onClick={()=>download("dom-soucy-transcription.txt",timestampedLines.length
