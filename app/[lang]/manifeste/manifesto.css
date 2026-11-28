@@ -73,15 +73,6 @@
   gap: 12px 24px;
 }
 .manifesto-excerpt-header p { color: #c5c9b9; margin-top: 8px; }
-.manifesto-opening {
-  max-width: 76ch;
-  margin-block: 20px;
-  padding: clamp(16px, 3vw, 28px);
-  border-inline-start: 3px solid var(--accent);
-  background: #171a13;
-  line-height: 1.65;
-}
-.manifesto-opening p + p { margin-top: .9em; }
 .manifesto-pages {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -97,6 +88,8 @@
   background: #1b1b16;
   border: 1px solid #47473b;
   border-radius: 5px;
+  overflow: hidden;
+  color: inherit;
 }
 .manifesto-pages a:hover { border-color: var(--accent); }
 .manifesto-pages img {
@@ -108,15 +101,135 @@
   background: #10110d;
   border-radius: 5px 5px 0 0;
 }
-.manifesto-pages span { padding: 10px 12px; font-size: .9rem; }
+.manifesto-pages > li > a > span { padding: 10px 12px; font-size: .9rem; }
+.manifesto-page-preview {
+  aspect-ratio: 4 / 3;
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: clamp(14px, 2vw, 22px);
+  background:
+    radial-gradient(ellipse at 80% 0%, #37452a 0%, transparent 55%),
+    linear-gradient(145deg, #1c2118, #0d0f0c 78%);
+  color: #f4f4ef;
+}
+.manifesto-page-preview small {
+  color: var(--accent);
+  font-size: .65rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+.manifesto-page-preview strong {
+  font-family: var(--display);
+  font-size: clamp(1rem, 1.5vw, 1.35rem);
+  font-style: italic;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.manifesto-page-preview p {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  color: #d6d8ce;
+  font-size: .84rem;
+  line-height: 1.45;
+}
+.manifesto-page-preview .manifesto-page-read {
+  padding: 0;
+  color: var(--accent);
+  font-size: .75rem;
+  font-weight: 800;
+}
+.manifesto-reader {
+  margin-block-start: clamp(36px, 6vw, 72px);
+  scroll-margin-top: 7rem;
+}
+.manifesto-reader-heading {
+  margin-block-end: 18px;
+  padding-inline-start: 16px;
+  border-inline-start: 3px solid var(--accent);
+}
+.manifesto-reader-heading p:last-child { color: #c5c9b9; margin-top: 10px; }
+.manifesto-reader-page {
+  margin-block: 10px;
+  border: 1px solid #414437;
+  border-radius: 7px;
+  background: #12140f;
+  overflow: hidden;
+  scroll-margin-top: 7rem;
+}
+.manifesto-reader-page summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 12px 16px;
+  cursor: pointer;
+  font-weight: 750;
+  list-style: none;
+}
+.manifesto-reader-page summary::-webkit-details-marker { display: none; }
+.manifesto-reader-page summary::after {
+  content: "+";
+  margin-inline-start: auto;
+  color: var(--accent);
+  font-size: 1.5rem;
+}
+.manifesto-reader-page[open] summary::after { content: "−"; }
+.manifesto-reader-page summary span {
+  color: var(--accent);
+  font-size: .8rem;
+  letter-spacing: .1em;
+}
+.manifesto-reader-spread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  background: #f4f4ef;
+  color: #171812;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: .88rem;
+  line-height: 1.65;
+}
+.manifesto-reader-spread > div {
+  padding: clamp(18px, 3vw, 34px);
+  white-space: pre-line;
+}
+.manifesto-reader-spread > div + div {
+  border-inline-start: 1px solid #d3d3ca;
+}
+.manifesto-reader-spread p { margin: 0; }
+.manifesto-reader-cover {
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  background: #f4f4ef;
+}
+.manifesto-reader-cover img {
+  display: block;
+  width: auto;
+  max-width: min(100%, 300px);
+  max-height: 70vh;
+  height: auto;
+  object-fit: contain;
+}
 @media (max-width: 900px) {
   .manifesto-pages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 680px) {
   .manifesto-hero { grid-template-columns: minmax(0, 1fr); }
   .manifesto-cover { width: min(68vw, 240px); }
+  .manifesto-page-preview { min-height: 175px; }
+  .manifesto-reader-spread { grid-template-columns: minmax(0, 1fr); font-size: .9rem; }
+  .manifesto-reader-spread > div + div {
+    border-inline-start: 0;
+    border-block-start: 1px solid #d3d3ca;
+  }
 }
-
 .manifesto-product {
   margin-block-start: clamp(18px, 3vw, 32px);
 }

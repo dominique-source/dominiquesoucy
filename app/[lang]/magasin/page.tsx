@@ -36,7 +36,7 @@ export default async function ShopPage({ params }: ShopProps) {
             {fr ? " · Mise en vente à venir" : " · Available for purchase soon"}
           </p>
           <Link className="manifesto-button" href={`/${lang}/manifeste#extrait`}>
-            {fr ? "Lire les premières pages" : "Read the opening pages"}
+            {fr ? "Lire les 8 premières pages" : "Read the first 8 pages"}
             <span aria-hidden="true">→</span>
           </Link>
         </div>
