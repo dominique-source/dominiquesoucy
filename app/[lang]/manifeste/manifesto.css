@@ -1,0 +1,81 @@
+.manifesto {
+  max-width: 1220px;
+  margin-inline: auto;
+  padding: clamp(18px, 4vw, 48px);
+}
+.manifesto-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #c5c9b9;
+  font-size: .86rem;
+}
+.manifesto-back:hover { color: var(--accent); }
+.manifesto-hero {
+  display: grid;
+  grid-template-columns: minmax(230px, .8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 64px);
+  border: 1px solid #373b30;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 17% 18%, #263025, #131710 48%, #0a0a0a 82%);
+  padding: clamp(22px, 4vw, 50px);
+}
+.manifesto-cover {
+  width: min(100%, 296px);
+  height: auto;
+  justify-self: center;
+  box-shadow: 0 12px 38px #0009;
+}
+.manifesto-kicker {
+  color: var(--accent);
+  font-size: .73rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.manifesto :is(h1, h2) {
+  font-family: var(--display);
+  font-weight: 900;
+  font-style: italic;
+  line-height: .95;
+  text-transform: uppercase;
+  margin: 0;
+}
+.manifesto h1 { font-size: clamp(3.2rem, 8vw, 6.2rem); }
+.manifesto h2 { font-size: clamp(2rem, 4vw, 2.7rem); }
+.manifesto-subtitle { font-size: clamp(1.15rem, 3vw, 1.65rem); }
+.manifesto-copy p { margin-block: 9px 14px; }
+.manifesto-credits, .manifesto-status { color: #c5c9b9; font-size: .85rem; }
+.manifesto-status strong { color: #f4f4ef; }
+.manifesto-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 9px 15px;
+  border-radius: 5px;
+  background: var(--accent);
+  color: #10120a;
+  font-weight: 800;
+}
+.manifesto-button:hover { background: #e0ff69; }
+.manifesto a:focus-visible { outline: 2px solid #f4f4ef; outline-offset: 4px; }
+.manifesto-excerpt { margin-block-start: 26px; }
+.manifesto-pages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-block-start: 16px;
+}
+.manifesto-pages a {
+  background: #1b1b16;
+  border: 1px solid #47473b;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.manifesto-pages img { width: 100%; height: auto; }
+@media (max-width: 680px) {
+  .manifesto-hero, .manifesto-pages { grid-template-columns: minmax(0, 1fr); }
+  .manifesto-cover { width: min(68vw, 240px); }
+}
