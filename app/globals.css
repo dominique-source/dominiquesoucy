@@ -1473,3 +1473,17 @@ a:hover {
   background: #331c20;
 }
 .studio-analysis-failure button { justify-self: start; }
+
+.studio-transcript-lines {
+  max-height: 24rem;
+  overflow: auto;
+  padding-inline: 1rem;
+  border: 1px solid var(--line);
+  margin-block: 1rem;
+}
+.studio-transcript-lines strong {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  margin-inline-end: .5rem;
+}

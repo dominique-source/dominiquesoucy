@@ -317,7 +317,7 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
       "Video imported. For transcription, export an MP3/M4A from Premiere and select it below."));
     setError("");setTranscriptionFailure(null);
   };
-  async function analyzeTranscriptText(transcript:string,context?:Partial<StudioProject>){
+  async function analyzeTranscriptText(transcript:string){
     const response=await fetch("/api/analysis",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({consent:true,lang,transcript})});
     if(!response.ok){
@@ -327,15 +327,14 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
     const raw=await response.json() as NonNullable<StudioProject["analysis"]>;
     const value={synopsis:raw.synopsis,themes:raw.themes,editorial_cautions:raw.editorial_cautions,moments:raw.moments};
     if (!value.moments.length) throw Error("NO_VALID_EXCERPTS");
-    prepareCapsules(transcript,value,context);
+    prepareCapsules(transcript,value);
   }
-  function prepareCapsules(transcript:string,value:NonNullable<StudioProject["analysis"]>,
-    context?:Partial<StudioProject>){
-    const prepared={...latest.current,...context,transcript,analysis:value};
+  function prepareCapsules(transcript:string,value:NonNullable<StudioProject["analysis"]>){
+    const prepared={...latest.current,transcript,analysis:value};
     const drafts=createDraftsFromAnalysis(prepared);
     const capsules=[...prepared.capsules,...drafts];
     modify({
-      ...context,transcript,analysis:value,selectedMoment:0,stage:"editing",
+      transcript,analysis:value,selectedMoment:0,stage:"editing",
       capsules,selectedCapsuleId:prepared.selectedCapsuleId||capsules[0]?.id||"",
     });
     record("analysis",fr?`Analyse IA terminée : ${value.moments.length} extraits, ${drafts.length} capsules préparées`:
@@ -409,14 +408,9 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
         stage:"transcription",timeline});
       record("transcription",fr?"Transcription horodatée générée en mémoire, sans Blob":"Timed transcript generated in memory without Blob","success");
       setTranscriptionFailure(null);
-      setBusy("analyze");
-      setTranscriptionProgress("");
-      try{
-        await analyzeTranscriptText(transcript,{timedWords:words,timeline});
-      }catch(e){
-        setActiveSection("analysis");
-        failAnalysis(e);
-      }
+      quickNavigate("analysis");
+      setMessage(fr?"Transcription horodatée prête. Relis-la, puis lance l’analyse IA.":
+        "Timestamped transcript ready. Review it, then start AI analysis.");
     }catch(e){
       const code=(e instanceof Error?e.message:"UNKNOWN").slice(0,90);
       const detail=code==="AUDIO_VIDEO_DURATION_MISMATCH"?(fr?"La durée de l’audio ne correspond pas au MP4. Sélectionne le master complet et son audio correspondant.":"Audio duration differs from the MP4. Select the full matching master and audio."):transcriptionFailureMessage(code,"transcribe",fr);
@@ -554,6 +548,17 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
     error:fr?"ÉCHEC DE SAUVEGARDE":"SAVE FAILED",
   }[status];
 
+  const transcriptBlocks=new Map<number,string[]>();
+  for(const word of project.timedWords){
+    const start=Math.floor(word.start/20)*20;
+    const block=transcriptBlocks.get(start);
+    if(block)block.push(word.word.trim());
+    else transcriptBlocks.set(start,[word.word.trim()]);
+  }
+  const timestamp=(seconds:number)=>`${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
+  const timestampedLines=Array.from(transcriptBlocks).sort(([a],[b])=>a-b).map(([start,words])=>({
+    start,label:`${timestamp(start)}–${timestamp(start+20)}`,text:words.join(" "),
+  }));
   const analysisInProgress=busy==="analyze"||busy==="transcribe";
   const analysisAction=<div className="studio-analysis-action">
     <label className="analysis-consent"><input type="checkbox" checked={consent} disabled={analysisInProgress}
@@ -570,7 +575,7 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
         busy==="analyze"?(fr?"ANALYSE EN COURS…":"ANALYZING…"):
         analysisFailure&&hasTimedTranscript?(fr?"RÉESSAYER L’ANALYSE IA":"RETRY AI ANALYSIS"):
         hasTimedTranscript?(fr?"ANALYSER ET CRÉER MES CAPSULES":"ANALYZE AND CREATE MY CLIPS"):
-        (fr?"TRANSCRIRE, ANALYSER ET CRÉER MES CAPSULES":"TRANSCRIBE, ANALYZE AND CREATE MY CLIPS")}
+        (fr?"TRANSCRIRE ET AFFICHER LES REPÈRES":"TRANSCRIBE AND SHOW TIMESTAMPS")}
     </button>
   </div>;
   return <section className="analysis-studio studio-production">
@@ -756,6 +761,15 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
       <p className="analysis-note">{fr?"Transcription en segments de 90 secondes : pas de limite de 24 Mo sur le fichier original et aucune copie audio conservée sur Vercel Blob. Fichiers compatibles avec le décodeur du navigateur uniquement.":"90-second transcription chunks. No 24 MB original-file limit and no audio archived in Vercel Blob. Source must be decodable by the browser."}</p>
     </>)}
     {step(2,fr?"TRANSCRIPTION":"TRANSCRIPT",`${project.transcript.length} / 26 000`,<>
+      {!!timestampedLines.length&&<div className="studio-transcript-lines" aria-label={fr?"Transcription par blocs de 20 secondes":"Transcript in 20-second blocks"}>
+        {timestampedLines.map(line=><p key={line.start}><strong>{line.label}</strong> {line.text}</p>)}
+      </div>}
+      <button type="button" className="analysis-secondary" disabled={!project.transcript}
+        onClick={()=>download("dom-soucy-transcription.txt",timestampedLines.length
+          ?timestampedLines.map(line=>`${line.label} · ${line.text}`).join("\n")
+          :project.transcript,"text/plain")}>
+        {fr?"TÉLÉCHARGER LA TRANSCRIPTION (.TXT)":"DOWNLOAD TRANSCRIPT (.TXT)"}
+      </button>
       <details className="studio-simple-details"><summary>{fr?"VOIR OU CORRIGER LA TRANSCRIPTION (OPTIONNEL)":"VIEW OR EDIT TRANSCRIPT (OPTIONAL)"}</summary>
       <p>{fr?"Relis tes paroles. La transcription horodatée permet de découper automatiquement les capsules. Toute correction manuelle du texte invalide les anciens repères et nécessite une nouvelle transcription horodatée.":"Review the transcript. Word timestamps can create capsule cuts automatically. Editing the transcript invalidates previous timestamps and requires re-transcription."}</p>
       <p className="analysis-note">{fr?`${project.timedWords.length} mots horodatés`:`${project.timedWords.length} timed words`}</p>
@@ -764,16 +778,12 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
           setAnalysisFailure(null);modify({transcript:e.target.value,timedWords:[],analysis:null,selectedMoment:0});
         }}
         placeholder={fr?"La transcription apparaît ici après traitement…":"Transcription appears here…"}/>
-      <button type="button" className="analysis-secondary" disabled={!project.transcript}
-        onClick={()=>download("dom-soucy-transcription.txt",project.transcript,"text/plain")}>
-        {fr?"TÉLÉCHARGER LE TEXTE (.TXT)":"DOWNLOAD TEXT (.TXT)"}
-      </button>
       </details>
     </>)}
     {step(3,fr?"ANALYSE IA":"AI ANALYSIS",hasAnalysis?`${project.analysis?.moments.length} ${fr?"EXTRAITS":"CLIPS"}`:
       analysisFailure?(fr?"ÉCHEC DE L’ANALYSE":"ANALYSIS FAILED"):
       analysisInProgress?(fr?"TRAITEMENT EN COURS":"PROCESSING"):(fr?"À FAIRE":"TO DO"),<>
-      <p>{fr?"Un seul clic : transcription si nécessaire, analyse, découpage et bulles de citations authentiques.":"One click: transcription if needed, analysis, cuts and authentic quote graphics."}</p>
+      <p>{fr?"Lance l’analyse IA quand tu as relu la transcription horodatée.":"Start AI analysis once you have reviewed the timestamped transcript."}</p>
       <p role="status">{hasTranscript?(fr?"✓ Transcription conservée — aucune nouvelle transcription nécessaire.":"✓ Transcript saved — no need to transcribe again."):(fr?"Transcription à faire":"Transcript needed")} · {project.timedWords.length} {fr?"mots horodatés":"timed words"}</p>
       {hasTranscript&&!project.timedWords.length&&<p role="alert">{fr?"Cette transcription ne contient pas de repères temporels. Une transcription horodatée est nécessaire pour découper automatiquement.":"This transcript has no timestamps. Timed transcription is required for automatic cuts."}</p>}
       {analysisFailure&&<div className="studio-analysis-failure" role="alert">
