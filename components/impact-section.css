@@ -541,3 +541,144 @@
   border-block: 0.35em solid transparent;
   border-inline-start: 0.54em solid currentColor;
 }
+
+
+/* Impact sequence: make the Facebook mobilisation and the policy change instantly recognizable. */
+.impact-step-art:has(.impact-social-art) {
+  background: linear-gradient(135deg, #09265f 0%, #0648b8 58%, #08265d 100%);
+  color: #fff;
+}
+.impact-steps li:has(.impact-social-art) {
+  border-color: #2856a2;
+}
+.impact-social-art {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: radial-gradient(ellipse at 50% 22%, #2675ec88, transparent 62%);
+}
+.impact-facebook-mark {
+  display: grid;
+  place-items: end center;
+  width: 58px;
+  height: 58px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #f7f9ff;
+  color: #0866ff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 67px;
+  font-weight: 800;
+  line-height: .91;
+  padding-top: 5px;
+}
+.impact-social-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 17px;
+}
+.impact-social-actions > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+}
+.impact-social-actions svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.impact-social-like {
+  border-radius: 50%;
+  background: #1877f2;
+  color: #fff;
+}
+.impact-social-like svg {
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
+  stroke-width: 1.1;
+}
+.impact-social-comment,
+.impact-social-share {
+  color: #fff;
+}
+.impact-step-art:has(.impact-success-art) {
+  background: radial-gradient(ellipse at 50% 10%, #536c25 0%, #1d2b12 48%, #11180e 100%);
+}
+.impact-success-art {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.impact-success-box {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 3px solid var(--impact-lime);
+  border-radius: 9px;
+  color: var(--impact-lime);
+  box-shadow: 0 0 20px #ccff0030;
+}
+.impact-success-box svg {
+  width: 45px;
+  height: 45px;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+.impact-success-art strong {
+  color: var(--impact-lime);
+  font-family: var(--font-display, Impact, "Arial Narrow", sans-serif);
+  font-size: clamp(.9rem, 1.35vw, 1.28rem);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: .035em;
+  line-height: 1;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .impact-step-art {
+    height: 116px;
+  }
+  .impact-social-art,
+  .impact-success-art {
+    min-height: 116px;
+  }
+  .impact-facebook-mark {
+    width: 48px;
+    height: 48px;
+    font-size: 56px;
+  }
+  .impact-success-box {
+    width: 48px;
+    height: 48px;
+  }
+  .impact-success-box svg {
+    width: 37px;
+    height: 37px;
+  }
+  .impact-social-actions {
+    gap: 12px;
+  }
+}
