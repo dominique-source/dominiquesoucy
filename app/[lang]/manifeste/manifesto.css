@@ -79,3 +79,10 @@
   .manifesto-hero, .manifesto-pages { grid-template-columns: minmax(0, 1fr); }
   .manifesto-cover { width: min(68vw, 240px); }
 }
+
+.manifesto-product {
+  margin-block-start: clamp(18px, 3vw, 32px);
+}
+.manifesto-product .manifesto-cover {
+  width: min(55vw, 220px);
+}

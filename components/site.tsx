@@ -34,6 +34,9 @@ export function Header({ lang }: { lang: Locale }) {
               : "LIVE PRESS CONFERENCE"}
           </span>
         </Link>
+        <Link className="shop-header-link" href={`/${lang}/magasin`}>
+          {lang === "fr" ? "Magasin" : "Shop"}
+        </Link>
         <LanguageToggle lang={lang} />
       </div>
     </header>
