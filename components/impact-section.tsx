@@ -251,8 +251,28 @@ export function ImpactSection({ lang }: { lang: Locale }) {
                   <div className="impact-step-art" aria-hidden="true">
                     {index === 0 ? (
                       <Image src={rinkPhoto} alt="" fill sizes="(max-width: 480px) 90vw, 24vw" />
+                    ) : index === 1 ? (
+                      <div className="impact-social-art">
+                        <span className="impact-facebook-mark" aria-hidden="true">f</span>
+                        <div className="impact-social-actions" aria-hidden="true">
+                          <span className="impact-social-like">
+                            <svg viewBox="0 0 24 24"><path d="M7 10v11H3V10h4Zm2 11h8.2a2 2 0 0 0 1.9-1.4l2-6.4A2.3 2.3 0 0 0 17 10h-4l.7-4.1A2.4 2.4 0 0 0 11.4 3L7 10v11Z" /></svg>
+                          </span>
+                          <span className="impact-social-comment">
+                            <svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4h2A7.5 7.5 0 0 1 20 11.5Z" /></svg>
+                          </span>
+                          <span className="impact-social-share">
+                            <svg viewBox="0 0 24 24"><path d="m14 4 7 7-7 7v-4C7 14 4 17 2 21c0-8 4-12 12-12V4Z" /></svg>
+                          </span>
+                        </div>
+                      </div>
                     ) : (
-                      <span>{index === 1 ? "Facebook" : "✓"}</span>
+                      <div className="impact-success-art">
+                        <span className="impact-success-box" aria-hidden="true">
+                          <svg viewBox="0 0 40 40"><path d="m6 20 9 9L34 9" /></svg>
+                        </span>
+                        <strong>{lang === "fr" ? "AUCUN ÂGE MINIMAL" : "NO MINIMUM AGE"}</strong>
+                      </div>
                     )}
                     <span className="impact-step-mark">0{index + 1}</span>
                   </div>
