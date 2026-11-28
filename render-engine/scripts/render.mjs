@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {readFileSync,existsSync,mkdirSync} from "node:fs";
+import {readFileSync,existsSync,mkdirSync,copyFileSync} from "node:fs";
 import {resolve,basename,join,dirname} from "node:path";
 import {spawnSync} from "node:child_process";
 import {extractReporters} from "../../scripts/extract-reporters.mjs";
@@ -11,7 +11,7 @@ if(!existsSync(manifestFile))abort("Fichier manifeste introuvable : "+manifestFi
 let props;
 try{props=JSON.parse(readFileSync(manifestFile,"utf8"))}
 catch{abort("Le manifeste n'est pas un JSON valide")}
-const formats=["16:9","9:16","1:1"],styles=["journalist","rafale","quote","editorial","classic","none"];
+const formats=["16:9","9:16","1:1"],styles=["journalist","rafale","quote","editorial","classic","reel","none"];
 if(props.schemaVersion!==1||!formats.includes(props.format)||!styles.includes(props.style)||
   !Number.isFinite(props.start)||!Number.isFinite(props.end)||props.start<0||
   props.end<=props.start||props.end-props.start>600)
@@ -44,6 +44,13 @@ for(const key of ["title","caption","bubble","journalistName","journalistOutlet"
 if(props.questionAttribution!=="verified"&&props.questionAttribution!=="reconstructed")
   abort("questionAttribution doit être verified ou reconstructed");
 const publicDir=join(root,"public");
+if(props.style==="reel"){
+  const logo="dom-soucy-media-bandeau.png";
+  const source=join(root,"..","public","assets","studio",logo);
+  if(!existsSync(source))abort("Logo Dom Soucy Média introuvable");
+  mkdirSync(publicDir,{recursive:true});
+  copyFileSync(source,join(publicDir,logo));
+}
 const builtinPortraits=["marie-eve-gagnon","julie-martin","marc-tremblay","anne-richard","sofia-mendes","malik-laurent","naomi-diallo","alex-nguyen"].map(id=>id+".png");
 if(builtinPortraits.includes(props.portraitAsset)&&!existsSync(join(publicDir,props.portraitAsset))){
   try{extractReporters(join(root,"..","DOM-SOUCY-MEDIA-journalistes-fictifs.zip"),publicDir)}catch(error){abort("Banque de portraits indisponible : "+error.message)}

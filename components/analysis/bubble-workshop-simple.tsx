@@ -6,6 +6,8 @@ import { defaultChroma } from "@/lib/analysis/chroma-key";
 import { createDraftsFromAnalysis } from "@/lib/analysis/capsule-drafts";
 import { buildHdRenderManifest, hdManifestFilename } from "@/lib/analysis/hd-render-manifest";
 import { capsuleEffectFrame, capsuleEffectKinds, type CapsuleEffect } from "@/lib/analysis/capsule-effects";
+import { ReelSignatureArt } from "@/lib/analysis/reel-signature-art";
+import { REEL_LOGO } from "@/lib/analysis/reel-signature";
 import { renderLocalMp4 } from "./local-mp4";
 import { createTransparentBubblePng,downloadBubblePng } from "@/lib/analysis/transparent-bubble-png";
 
@@ -21,7 +23,7 @@ const effectNames: Record<CapsuleEffect["kind"], [string, string]> = {
 };
 
 type Capsule = StudioProject["capsules"][number];
-type Style = "conversation" | "quote" | "rafale" | "none";
+type Style = "conversation" | "quote" | "rafale" | "reel" | "none";
 type Format = Capsule["format"];
 type Props = {
   lang: "fr" | "en";
@@ -60,10 +62,11 @@ const options: {style:Style;number:string;fr:string;en:string}[] = [
   {style:"none",number:"00",fr:"SANS BULLE",en:"NO BUBBLE"},
   {style:"conversation",number:"01",fr:"QUESTION JOURNALISTE",en:"JOURNALIST QUESTION"},
   {style:"quote",number:"02",fr:"CITATION PERCUTANTE",en:"POWERFUL QUOTE"},
-  {style:"rafale",number:"03",fr:"RAFALE DE QUESTIONS",en:"QUESTION BURST"},
+  {style:"reel",number:"03",fr:"REEL SIGNATURE",en:"SIGNATURE REEL"},
 ];
 
 function BubbleVisual({fr,style,question,caption,mini=false,attribution="reconstructed",journalistName="",journalistOutlet="",portraitUrl=""}:{fr:boolean;style:Style;question:string;caption:string;mini?:boolean;attribution?:"verified"|"reconstructed";journalistName?:string;journalistOutlet?:string;portraitUrl?:string}){
+  if(style==="reel")return <ReelSignatureArt text={caption} logo={`/assets/studio/${REEL_LOGO}`}/>;
   if(style==="none")return mini?<div className="ds-bubble-none-label">{fr?"VIDÉO ÉPURÉE":"CLEAN VIDEO"}</div>:null;
   const lines = question.split("\n").map(v=>v.trim()).filter(Boolean).slice(0,3);
   const previewQuestion = question.trim() || (fr?"Votre question apparaîtra ici":"Your question appears here");
@@ -96,12 +99,12 @@ function BubbleVisual({fr,style,question,caption,mini=false,attribution="reconst
 }
 
 function workshopStyle(capsule?:Capsule):Style {
-  return capsule?.style==="conversation"||capsule?.style==="rafale"||capsule?.style==="none"?capsule.style:"quote";
+  return capsule?.style==="conversation"||capsule?.style==="rafale"||capsule?.style==="reel"||capsule?.style==="none"?capsule.style:"quote";
 }
 
 function hasBubbleText(capsule:Capsule) {
   const style=workshopStyle(capsule);
-  const text=(style==="quote"?capsule.caption:capsule.bubble).trim();
+  const text=(style==="reel"?capsule.reelText??capsule.title:style==="quote"?capsule.caption:capsule.bubble).trim();
   return style==="none" || (text.length>0 && (style==="rafale"?text.split("\n").filter(s=>s.trim()).length<=3&&text.split("\n").every(s=>s.length<=100):text.length<=180));
 }
 
@@ -234,7 +237,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
     setExportingPng(true);setInfo("");
     try{
       const blob=await createTransparentBubblePng({
-        style:selectedStyle,question:current.bubble,caption:current.caption,
+        style:selectedStyle,question:current.bubble,caption:selectedStyle==="reel"?current.reelText??current.title:current.caption,
         journalistName:current.journalistName,
         journalistOutlet:current.journalistOutlet,
         questionAttribution:current.questionAttribution,
@@ -288,7 +291,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       const style=workshopStyle(capsule);
       let graphic:ImageBitmap|undefined;
       try{
-        if(style!=="none")graphic=await createImageBitmap(await createTransparentBubblePng({style,question:capsule.bubble,caption:capsule.caption,journalistName:capsule.journalistName,journalistOutlet:capsule.journalistOutlet,questionAttribution:capsule.questionAttribution,portraitFile:style==="conversation"?await portraitFor(capsule):null}));
+        if(style!=="none")graphic=await createImageBitmap(await createTransparentBubblePng({style,question:capsule.bubble,caption:style==="reel"?capsule.reelText??capsule.title:capsule.caption,journalistName:capsule.journalistName,journalistOutlet:capsule.journalistOutlet,questionAttribution:capsule.questionAttribution,portraitFile:style==="conversation"?await portraitFor(capsule):null}));
         const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style,background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,effects:capsule.effects??[]},onProgress:progress=>setRendering({id:capsule.id,progress})});
         const filename=hdManifestFilename(capsule).replace(/\.json$/,".mp4");
         const result=URL.createObjectURL(blob);outputUrls.current.push(result);
@@ -348,7 +351,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         <strong>{fr?"2. APERÇU SUR TA VIDÉO":"2. PREVIEW ON YOUR VIDEO"}</strong>
         {mediaDuration>0&&<p className="analysis-note">{fr?"Vidéo source : ":"Source video: "}{Math.floor(mediaDuration/60)}:{String(Math.floor(mediaDuration%60)).padStart(2,"0")}{Math.abs(mediaDuration-project.timeline.duration)>2&&(fr?" · Durée différente du projet : vérifie le fichier source.":" · Project duration differs: check source file.")}</p>}
         {current&&current.end>current.start&&mediaDuration>0&&current.end>mediaDuration&&<p role="alert">{fr?"Cet extrait dépasse la vidéo chargée. Importe le master complet.":"This clip exceeds the loaded video. Import the full master."}</p>}
-        <div className={"studio-bubble-preview format-"+format.replace(":","-")} style={{overflow:"hidden"}}>
+        <div className={"studio-bubble-preview format-"+format.replace(":","-")+(selectedStyle==="reel"?" studio-reel-preview":"")} style={{overflow:"hidden"}}>
           {previewUrl?<video ref={videoRef} src={previewUrl} playsInline preload="metadata"
             style={{transform:`translateX(${framing.shift*100}%) scale(${framing.zoom})`}}
             onPlay={()=>setPreviewPlaying(true)} onPause={()=>setPreviewPlaying(false)}
@@ -378,20 +381,21 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             hidden={!framing.freeze||!previewUrl}
             style={{transform:`translateX(${framing.shift*100}%) scale(${framing.zoom})`}}/>
           {framing.text&&<div className="studio-effect-text" aria-hidden="true">{framing.text}</div>}
-          <div className="studio-bubble-video-top" aria-hidden="true">
+          {selectedStyle==="reel"&&format==="9:16"&&<div className="studio-reel-square-guide" aria-hidden="true"/>}
+          {selectedStyle!=="reel"&&<div className="studio-bubble-video-top" aria-hidden="true">
             <b>DOM SOUCY <em>MEDIA.</em></b><span>● {fr?"EN DIRECT":"LIVE"}</span>
-          </div>
+          </div>}
           {selectedStyle!=="none"&&<button type="button" className="studio-bubble-video-graphics studio-bubble-click-to-edit"
             key={current?.id||"demo"} onClick={editBubble}
             title={fr?"Cliquer pour modifier le texte de cette bulle":"Click to edit this bubble's text"}
             aria-label={fr?"Modifier le texte de la bulle affichée":"Edit the displayed bubble text"}>
             <BubbleVisual fr={fr} style={selectedStyle} question={current?.bubble||""}
-              caption={current?.caption||""} attribution={current?.questionAttribution}
+              caption={selectedStyle==="reel"?current?.reelText??current?.title??"":current?.caption||""} attribution={current?.questionAttribution}
               journalistName={current?.journalistName||""}
               journalistOutlet={current?.journalistOutlet||""}
               portraitUrl={builtinReporter(current)?reporterUrl(builtinReporter(current)!.id):journalistPhotoUrl}/>
           </button>}
-          <div className="studio-bubble-video-bottom" aria-hidden="true"><b> / </b> DOMINIQUE SOUCY</div>
+          {selectedStyle!=="reel"&&<div className="studio-bubble-video-bottom" aria-hidden="true"><b> / </b> DOMINIQUE SOUCY</div>}
         </div>
         {previewUrl&&current&&<div className="studio-transcript-controls">
           <button type="button" className="analysis-secondary" disabled={!previewDuration} onClick={()=>{
@@ -463,16 +467,16 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         </section>}
         <strong>{fr?"3. CHOISIS TA BULLE":"3. CHOOSE YOUR BUBBLE"}</strong>
         <div className="studio-bubble-gallery">
-          {options.map(item=><button type="button" key={item.style}
+          {(selectedStyle==="rafale"?[...options,{style:"rafale" as const,number:"",fr:"RAFALE DE QUESTIONS",en:"QUESTION BURST"}]:options).map(item=><button type="button" key={item.style}
             className={current&&selectedStyle===item.style?"selected":""}
             aria-pressed={!!current&&selectedStyle===item.style}
-            onClick={()=>current?update({style:item.style}):setInfo(fr?
+            onClick={()=>current?update(item.style==="reel"?{style:"reel",format:"9:16"}:{style:item.style}):setInfo(fr?
               "Lance d'abord l'analyse pour choisir un modèle sur un extrait.":"Analyze your video first to select a model for a clip.")}>
-            <div className="studio-bubble-gallery-art">
+            <div className={"studio-bubble-gallery-art"+(item.style==="reel"?" studio-reel-gallery-art":"")}>
               <BubbleVisual fr={fr} style={item.style}
                 question={item.style==="rafale"?(fr?"Pourquoi maintenant?\nQu'est-ce qui doit changer?\nEt après?":"Why now?\nWhat needs to change?\nWhat comes next?"):
                   (fr?"Pourquoi remettre le sport en question?":"Why rethink sport?")}
-                caption={fr?"Il faut commencer par la base.":"We have to start with the basics."} mini/>
+                caption={item.style==="reel"?(fr?"Le jeune doit rester au centre du processus.":"Young people belong at the center of coaching."):(fr?"Il faut commencer par la base.":"We have to start with the basics.")} mini/>
             </div>
             <span><b>{item.number}</b> {fr?item.fr:item.en}</span>
             {current&&selectedStyle===item.style&&<small>✓ {fr?"CHOISIE":"SELECTED"}</small>}
@@ -483,14 +487,14 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
 
     {current&&<div className="studio-bubble-editor-simple">
       <strong>{fr?"4. PERSONNALISE LE MESSAGE":"4. CUSTOMIZE THE MESSAGE"}</strong>
-      {selectedStyle!=="none"&&<label>{selectedStyle==="quote"?(fr?"LA CITATION AFFICHÉE":"DISPLAYED QUOTE"):
+      {selectedStyle!=="none"&&<label>{selectedStyle==="reel"?(fr?"LA PHRASE DU REEL":"REEL HEADLINE"):selectedStyle==="quote"?(fr?"LA CITATION AFFICHÉE":"DISPLAYED QUOTE"):
         selectedStyle==="rafale"?(fr?"UNE QUESTION PAR LIGNE (MAX. 3)":"ONE QUESTION PER LINE (MAX 3)"):
         fr?"LA QUESTION AFFICHÉE":"DISPLAYED QUESTION"}
-        <textarea ref={editorRef} rows={selectedStyle==="rafale"?4:2} maxLength={selectedStyle==="rafale"?300:180}
-          value={selectedStyle==="quote"?current.caption:current.bubble}
-          placeholder={selectedStyle==="quote"?(fr?"Choisis la phrase à mettre en valeur…":"Choose the quote…"):
+        <textarea ref={editorRef} rows={selectedStyle==="rafale"?4:2} maxLength={selectedStyle==="rafale"?300:selectedStyle==="reel"?120:180}
+          value={selectedStyle==="reel"?current.reelText??current.title:selectedStyle==="quote"?current.caption:current.bubble}
+          placeholder={selectedStyle==="reel"?(fr?"Écris une phrase courte et percutante…":"Write a short, punchy phrase…"):selectedStyle==="quote"?(fr?"Choisis la phrase à mettre en valeur…":"Choose the quote…"):
             fr?"Écris la question qui apparaît dans la bulle…":"Type the question for this bubble…"}
-          onChange={e=>update(selectedStyle==="quote"?{caption:e.target.value}:{bubble:e.target.value})}/>
+          onChange={e=>update(selectedStyle==="reel"?{reelText:e.target.value}:selectedStyle==="quote"?{caption:e.target.value}:{bubble:e.target.value})}/>
       </label>}
       {selectedStyle==="conversation"&&<div className="studio-bubble-journalist-editor">
         <strong>{fr?"PHOTO ET IDENTIFICATION DU JOURNALISTE (FACULTATIF)":"JOURNALIST PHOTO AND DETAILS (OPTIONAL)"}</strong>

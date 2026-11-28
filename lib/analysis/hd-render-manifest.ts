@@ -8,7 +8,7 @@ export type HdRenderManifest={
   editing?:HdEditing;
   projectId:string;capsuleId:string;title:string;
   start:number;end:number;format:"16:9"|"9:16"|"1:1";
-  style:"journalist"|"rafale"|"quote"|"editorial"|"classic"|"none";
+  style:"journalist"|"rafale"|"quote"|"editorial"|"classic"|"reel"|"none";
   caption:string;bubble:string;
   journalistName:string;journalistOutlet:string;
   questionAttribution:"verified"|"reconstructed";
@@ -28,7 +28,7 @@ export function buildHdRenderManifest(
     end<=start||end-start>600||end>project.timeline.duration+.01)
     throw Error("INVALID_CAPSULE_TIMECODES");
   const style=capsule.style==="conversation"?"journalist":capsule.style;
-  const allowed=["journalist","rafale","quote","editorial","classic","none"];
+  const allowed=["journalist","rafale","quote","editorial","classic","reel","none"];
   if(!allowed.includes(style))throw Error("INVALID_CAPSULE_STYLE");
   return {
     schemaVersion:1,
@@ -36,7 +36,7 @@ export function buildHdRenderManifest(
     projectId:project.id,capsuleId:capsule.id,title:capsule.title,
     start:Math.round(start*1000)/1000,end:Math.round(end*1000)/1000,
     format:capsule.format,style:style as HdRenderManifest["style"],
-    caption:capsule.caption,bubble:capsule.bubble,
+    caption:style==="reel"?capsule.reelText??capsule.title:capsule.caption,bubble:capsule.bubble,
     journalistName:capsule.journalistName||"",
     journalistOutlet:capsule.journalistOutlet||"",
     questionAttribution:capsule.questionAttribution||"reconstructed",

@@ -14,7 +14,7 @@ type EventStatus=StudioProject["events"][number]["status"];
 
 const variants:Record<Capsule["style"],string>={
  none:"SANS BULLE",classic:"PORTRAIT / CLASSIQUE",quote:"CITATION PERCUTANTE",
- conversation:"QUESTION JOURNALISTIQUE",rafale:"RAFALE DE QUESTIONS",editorial:"ANALYSE / ÉDITORIAL",
+ conversation:"QUESTION JOURNALISTIQUE",rafale:"RAFALE DE QUESTIONS",reel:"REEL SIGNATURE",editorial:"ANALYSE / ÉDITORIAL",
 };
 const backdrops:Record<Capsule["background"],string>={
  original:"VIDÉO PLEIN ÉCRAN",dark:"STUDIO NOIR",lime:"FOND LIME",

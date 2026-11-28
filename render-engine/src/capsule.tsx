@@ -6,8 +6,11 @@ import {
 
 import { capsuleEffectFrame, type CapsuleEffect } from "../../lib/analysis/capsule-effects";
 
+import { ReelSignatureArt } from "../../lib/analysis/reel-signature-art";
+import { REEL_LOGO, REEL_SAFE_BOTTOM } from "../../lib/analysis/reel-signature";
+
 export type HdFormat="16:9"|"9:16"|"1:1";
-export type HdStyle="journalist"|"rafale"|"quote"|"editorial"|"classic"|"none";
+export type HdStyle="journalist"|"rafale"|"quote"|"editorial"|"classic"|"reel"|"none";
 type Editing={effects?:CapsuleEffect[];motion:"calm"|"dynamic"|"intense";editorialCues:{start:number;end:number;kind:"question"|"contrast"|"emphasis"|"number";text:string}[];spokenTitle?:{text:string;start:number;end:number};subtitleWords:{word:string;start:number;end:number}[];graphicBreak?:{text:string;start:number;end:number;theme:"lime"|"black"}};
 export type HdCapsuleProps={
   editing?:Editing;
@@ -248,7 +251,9 @@ const CapsuleBody:React.FC<HdCapsuleProps>=(props)=>{
   const cardWidth=vertical?"96%":square?"65%":"45%";
   return <AbsoluteFill style={{background:"#080809",color:"#fff"}}>
     <PresenterMedia props={props} vertical={vertical}/>
-    <AbsoluteFill style={{padding:pad,pointerEvents:"none",
+    {props.style==="reel"?<div style={{
+      position:"absolute",left:"7%",width:"86%",bottom:(vertical?REEL_SAFE_BOTTOM:.18)*height,
+    }}><ReelSignatureArt text={props.caption} logo={staticFile(REEL_LOGO)}/></div>:    <AbsoluteFill style={{padding:pad,pointerEvents:"none",
       boxSizing:"border-box",justifyContent:"space-between"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"start"}}>
         <WordMark vertical={vertical} episode={props.episodeLabel}/>
@@ -276,7 +281,7 @@ const CapsuleBody:React.FC<HdCapsuleProps>=(props)=>{
           EX-ATHLÈTE　/　ENTREPRENEUR　/　CITOYEN
         </div>
       </div>
-    </AbsoluteFill>
+    </AbsoluteFill>}
     <div style={{position:"absolute",left:0,right:0,bottom:0,height:8,background:lime,
       boxShadow:`0 0 20px ${lime}`}}/>
     <EditorialOverlay props={props}/>

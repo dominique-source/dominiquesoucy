@@ -1,7 +1,8 @@
 "use client";
+import { REEL_LOGO, reelSignatureLines } from "./reel-signature";
 /** Transparent standalone graphics, rendered in local browser memory. */
 export type BubblePngInput={
- style:"conversation"|"quote"|"rafale";question:string;caption:string;
+ style:"conversation"|"quote"|"rafale"|"reel";question:string;caption:string;
  journalistName?:string;journalistOutlet?:string;
  questionAttribution?:"verified"|"reconstructed";portraitFile?:File|null;
 };
@@ -74,12 +75,38 @@ async function portrait(c:CanvasRenderingContext2D,file:File,x:number,y:number,w
  }finally{URL.revokeObjectURL(url);}
 }
 export async function createTransparentBubblePng(v:BubblePngInput):Promise<Blob>{
- const content=(v.style==="quote"?v.caption:v.question).trim();
+ const content=(v.style==="quote"||v.style==="reel"?v.caption:v.question).trim();
  if(!content)throw Error("BUBBLE_TEXT_REQUIRED");
  const canvas=document.createElement("canvas");
  canvas.width=BUBBLE_PNG_WIDTH;canvas.height=BUBBLE_PNG_HEIGHT;
  const c=canvas.getContext("2d");if(!c)throw Error("CANVAS_UNAVAILABLE");
  if(document.fonts?.ready)await document.fonts.ready;
+ if(v.style==="reel"){
+  const {lead,middle,ribbon}=reelSignatureLines(content);
+  const font=(size:number)=>`italic 900 ${size}px ${FONT}`;
+  const text=(value:string,x:number,y:number,maxWidth:number,size:number,color:string)=>{
+   c.font=font(size);c.fillStyle=color;c.textAlign="center";c.textBaseline="middle";
+   c.fillText(value,x,y,maxWidth);
+  };
+  c.save();c.translate(800,360);c.rotate(-Math.PI/30);
+  c.shadowColor="#0a0a0a";c.shadowBlur=18;
+  text(lead,0,middle?-80:0,1320,Math.min(310,2200/Math.max(6,lead.length)),"#f4f4ef");
+  if(middle)text(middle,0,115,1240,Math.min(160,1840/Math.max(6,middle.length)),"#f4f4ef");
+  c.restore();
+  text("↗",115,255,150,125,"#ccff00");
+  if(ribbon){
+   c.save();c.translate(800,575);c.rotate(-Math.PI/30);
+   c.fillStyle="#ccff00";c.beginPath();c.moveTo(-740,-81);c.lineTo(745,-90);
+   c.lineTo(715,72);c.lineTo(-758,87);c.closePath();c.fill();
+   text(ribbon,0,0,1360,Math.min(147,2450/Math.max(12,ribbon.length)),"#0a0a0a");
+   c.restore();
+  }
+  const logo=new Image();
+  logo.src=`/assets/studio/${REEL_LOGO}`;
+  await logo.decode();
+  c.drawImage(logo,1040,675,432,432*logo.naturalHeight/logo.naturalWidth);
+  return await new Promise<Blob>((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error("PNG_ENCODING_FAILED")),"image/png"));
+ }
  // No full-canvas paint: the surroundings are truly transparent.
  if(v.style==="rafale"){
   const questions=v.question.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,3);

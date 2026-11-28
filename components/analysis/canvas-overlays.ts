@@ -1,3 +1,4 @@
+import { REEL_SAFE_BOTTOM } from "@/lib/analysis/reel-signature";
 import { capsuleEffectFrame, type CapsuleEffect } from "@/lib/analysis/capsule-effects";
 import type { StudioProject } from "@/lib/analysis/project";
 import { keyPixels } from "@/lib/analysis/chroma-key";
@@ -196,6 +197,11 @@ export function drawStudioFrame(
  }
  drawSpokenTitle(ctx,width,height,t,visual.spokenTitle);
  if(visual.subtitleWords)drawSubtitles(ctx,width,height,t,visual.subtitleWords);
+ if(visual.style==="reel"&&visual.graphic){
+   const w=width*.86,h=w*visual.graphic.height/visual.graphic.width;
+   ctx.drawImage(visual.graphic,(width-w)/2,height*(1-(height>width?REEL_SAFE_BOTTOM:.18))-h,w,h);
+   return;
+ }
  const u=Math.max(0,t-start);
  const fade=Math.min(1,u/.55);
  const size=Math.max(22,Math.round(width*.047));
