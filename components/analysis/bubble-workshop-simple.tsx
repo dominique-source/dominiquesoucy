@@ -5,8 +5,7 @@ import { reviewAfterTimingChange, type StudioProject } from "@/lib/analysis/proj
 import { defaultChroma } from "@/lib/analysis/chroma-key";
 import { createDraftsFromAnalysis } from "@/lib/analysis/capsule-drafts";
 import { buildHdRenderManifest, hdManifestFilename } from "@/lib/analysis/hd-render-manifest";
-import { findQuotedRange } from "@/lib/analysis/timed-excerpts";
-import { motionFrame, titleOpacity, graphicBreakFor, editorialCues, type SpokenTitle, type MotionLevel } from "./canvas-overlays";
+import { motionFrame, editorialCues, type MotionLevel } from "./canvas-overlays";
 import { renderLocalMp4 } from "./local-mp4";
 import { createTransparentBubblePng,downloadBubblePng } from "@/lib/analysis/transparent-bubble-png";
 
@@ -103,8 +102,6 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const fr=lang==="fr";
   const capsules=project.capsules;
   const current=capsules.find(c=>c.id===project.selectedCapsuleId)||capsules[0];
-  const [breaksEnabled,setBreaksEnabled]=useState(true);
-  const [titlesEnabled,setTitlesEnabled]=useState(true);
   const [motion,setMotion]=useState<MotionLevel>("dynamic");
   const [playTime,setPlayTime]=useState(0);
   const [previewPlaying,setPreviewPlaying]=useState(false);
@@ -195,27 +192,10 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
     onChange({capsules:[...capsules,c],selectedCapsuleId:c.id,stage:"editing"});
   }
 
-  function spokenTitle(c:Capsule):SpokenTitle|undefined{
-    if(!titlesEnabled||!c.caption)return;
-    const offset=project.timeline.offsets[project.timeline.audioSource];
-    const words=project.timedWords.filter(w=>w.start-offset>=c.start-.1&&w.end-offset<=c.end+.1);
-    const range=findQuotedRange(c.caption,words);
-    if(!range)return;
-    const start=Math.max(c.start,range.start-offset),end=Math.min(c.end,range.end-offset);
-    if(end-start<.4)return;
-    return {text:c.caption,start,end};
-  }
   function editCues(c:Capsule){
     const offset=project.timeline.offsets[project.timeline.audioSource];
     return editorialCues(project.timedWords.map(w=>({...w,start:w.start-offset,end:w.end-offset})).filter(w=>w.start>=c.start&&w.end<=c.end).sort((a,b)=>a.start-b.start),motion);
   }
-  function graphicBreak(c:Capsule){
-    if(!breaksEnabled)return;
-    const offset=project.timeline.offsets[project.timeline.audioSource];
-    return graphicBreakFor(project.timedWords.map(w=>({...w,start:w.start-offset,end:w.end-offset})).sort((a,b)=>a.start-b.start),c.start,c.end,motion);
-  }
-  const activeBreak=current?graphicBreak(current):undefined;
-  const activeTitle=current?spokenTitle(current):undefined;
   const selectedStyle=workshopStyle(current);
   const framing=motionFrame(playTime,motion,current?editCues(current):[]);
   const format:Format=current?.format||project.format;
@@ -269,7 +249,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         ...capsule,
         style,
         keying:{...defaultChroma,enabled:false},background:"original",
-      },{transparentForeground:false,reporterPortrait:hasPortrait,editing:{motion,editorialCues:editCues(capsule),spokenTitle:spokenTitle(capsule),subtitleWords:[],graphicBreak:graphicBreak(capsule)}});
+      },{transparentForeground:false,reporterPortrait:hasPortrait,editing:{motion,editorialCues:editCues(capsule),subtitleWords:[]}});
       if(reporter)manifest.portraitAsset=reporter.id+".png";
       const url=URL.createObjectURL(new Blob([JSON.stringify(manifest,null,2)],{type:"application/json"}));
       const link=document.createElement("a");link.href=url;link.download=hdManifestFilename(capsule);
@@ -299,7 +279,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       let graphic:ImageBitmap|undefined;
       try{
         if(style!=="none")graphic=await createImageBitmap(await createTransparentBubblePng({style,question:capsule.bubble,caption:capsule.caption,journalistName:capsule.journalistName,journalistOutlet:capsule.journalistOutlet,questionAttribution:capsule.questionAttribution,portraitFile:style==="conversation"?await portraitFor(capsule):null}));
-        const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style,background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,motion,spokenTitle:spokenTitle(capsule),graphicBreak:graphicBreak(capsule),editorialCues:editCues(capsule)},onProgress:progress=>setRendering({id:capsule.id,progress})});
+        const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style,background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,motion,editorialCues:editCues(capsule)},onProgress:progress=>setRendering({id:capsule.id,progress})});
         const filename=hdManifestFilename(capsule).replace(/\.json$/,".mp4");
         const result=URL.createObjectURL(blob);outputUrls.current.push(result);
         setOutputs(old=>({...old,[capsule.id]:{url:result,filename}}));
@@ -359,10 +339,6 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         {mediaDuration>0&&<p className="analysis-note">{fr?"Vidéo source : ":"Source video: "}{Math.floor(mediaDuration/60)}:{String(Math.floor(mediaDuration%60)).padStart(2,"0")}{Math.abs(mediaDuration-project.timeline.duration)>2&&(fr?" · Durée différente du projet : vérifie le fichier source.":" · Project duration differs: check source file.")}</p>}
         {current&&current.end>current.start&&mediaDuration>0&&current.end>mediaDuration&&<p role="alert">{fr?"Cet extrait dépasse la vidéo chargée. Importe le master complet.":"This clip exceeds the loaded video. Import the full master."}</p>}
         <div className="studio-bubble-editor-simple"><strong>{fr?"RYTHME DU MONTAGE":"EDITING PACE"}</strong><div role="group" aria-label={fr?"Intensité":"Intensity"}>{(["calm","dynamic","intense"] as const).map(level=><button key={level} type="button" className={motion===level?"analysis-primary":"analysis-secondary"} aria-pressed={motion===level} onClick={()=>{setMotion(level);setOutputs({})}}>{level==="calm"?(fr?"SOBRE":"CALM"):level==="dynamic"?(fr?"DYNAMIQUE":"DYNAMIC"):"INTENSE"}</button>)}</div><p className="analysis-note">{fr?"Zooms déclenchés par les mots du discours, sans modifier les bulles. Appliqués au MP4 navigateur.":"Speech-triggered zooms without changing graphics. Applied to browser MP4."}</p></div>
-        <label><input type="checkbox" checked={breaksEnabled} onChange={e=>{setBreaksEnabled(e.target.checked);setOutputs({})}}/> {fr?"Interruptions graphiques plein écran":"Full-screen graphic breaks"}</label>
-        {breaksEnabled&&current&&<p className="analysis-note">{activeBreak?`${activeBreak.text} · ${activeBreak.start.toFixed(1)}–${activeBreak.end.toFixed(1)} s`:(fr?"Aucun chiffre ou mot fort admissible (mode dynamique ou intense).":"No eligible timed number or emphasis word (dynamic or intense mode).")}</p>}
-        <label><input type="checkbox" checked={titlesEnabled} onChange={e=>{setTitlesEnabled(e.target.checked);setOutputs({})}}/> {fr?"Titre animé synchronisé":"Animated spoken title"}</label>
-        {titlesEnabled&&current&&<p className="analysis-note">{activeTitle?(fr?"Titre lié aux mots prononcés.":"Title matched to spoken words."):(fr?"Aucun repère exact pour cette citation : titre désactivé.":"No exact timing for this quote: title disabled.")}</p>}
         <div className={"studio-bubble-preview format-"+format.replace(":","-")} style={{overflow:"hidden"}}>
           {previewUrl?<video ref={videoRef} src={previewUrl} playsInline preload="metadata"
             style={{transform:`scale(${framing.zoom})`,filter:framing.gray?"grayscale(1)":"none"}}
@@ -381,7 +357,6 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             <strong>{fr?"TA VIDÉO PREMIERE ICI":"YOUR PREMIERE VIDEO HERE"}</strong>
             <small>{fr?"Importe ton MP4 pour voir les bulles par-dessus.":"Import your MP4 to see the bubbles on top."}</small>
           </div>}
-          {activeTitle&&<div aria-hidden="true" style={{position:"absolute",top:"16%",left:"4%",width:"92%",background:"#0a0a0a",color:"#ccff00",fontFamily:"Impact, Arial, sans-serif",fontWeight:900,fontStyle:"italic",fontSize:"clamp(14px, 2.4vw, 32px)",textAlign:"center",textTransform:"uppercase",padding:"6px",boxSizing:"border-box",pointerEvents:"none",opacity:titleOpacity(activeTitle,playTime),transform:`translateY(${(1-titleOpacity(activeTitle,playTime))*12}px)`,zIndex:2}}>{activeTitle.text}</div>}
           <div className="studio-bubble-video-top" aria-hidden="true">
             <b>DOM SOUCY <em>MEDIA.</em></b><span>● {fr?"EN DIRECT":"LIVE"}</span>
           </div>
@@ -396,7 +371,6 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
               portraitUrl={builtinReporter(current)?reporterUrl(builtinReporter(current)!.id):journalistPhotoUrl}/>
           </button>}
           <div className="studio-bubble-video-bottom" aria-hidden="true"><b> / </b> DOMINIQUE SOUCY</div>
-          {activeBreak&&playTime>=activeBreak.start&&playTime<activeBreak.end&&<div aria-hidden="true" style={{position:"absolute",inset:0,zIndex:20,background:"#ccff00",color:"#0a0a0a",display:"flex",alignItems:"center",justifyContent:"center",padding:"7%",textAlign:"center",fontFamily:"Impact, Arial, sans-serif",fontWeight:900,fontStyle:"italic",fontSize:"clamp(24px, 5vw, 64px)",textTransform:"uppercase",overflowWrap:"anywhere",pointerEvents:"none"}}><small style={{position:"absolute",top:"7%",fontSize:"12px"}}>DOM SOUCY MEDIA.</small>{activeBreak.text}</div>}
         </div>
         {previewUrl&&current&&<div className="studio-transcript-controls">
           <button type="button" className="analysis-secondary" disabled={!previewDuration} onClick={()=>{
