@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { locale } from "@/lib/i18n";
+import { manifestoSaleConfig } from "@/lib/manifesto-sale";
+import { ManifestoCheckout } from "./checkout";
 import "./manifesto.css";
 
 export const metadata = { title: "Arts sportifs — Transcender le sport" };
@@ -10,6 +12,7 @@ const assets = "/assets/journey-v6";
 export default async function ManifestoPage({ params }: { params: Promise<{ lang: string }> }) {
   const lang = locale((await params).lang);
   const fr = lang === "fr";
+  const checkout = manifestoSaleConfig();
   const excerpt = fr ? "Feuilleter un extrait" : "Preview the manifesto";
 
   return (
@@ -30,10 +33,11 @@ export default async function ManifestoPage({ params }: { params: Promise<{ lang
             {fr ? "Écrit par Dominique Soucy" : "Written by Dominique Soucy"}<br />
             {fr ? "Avec la participation de Kadidja Haidara" : "With the participation of Kadidja Haidara"}
           </p>
-          <a className="manifesto-button" href="#extrait">{excerpt} <span aria-hidden="true">↓</span></a>
+          {checkout && <ManifestoCheckout lang={lang} publishableKey={checkout.publishableKey} />}
+          <a className={checkout ? "manifesto-back" : "manifesto-button"} href="#extrait">{excerpt} <span aria-hidden="true">↓</span></a>
           <p className="manifesto-status">
             <strong>{fr ? "PDF · 10 $ CA" : "PDF · CA$10"}</strong>
-            {" · "}{fr ? "Mise en vente à venir" : "Available for purchase soon"}
+            {!checkout && (fr ? " · Mise en vente à venir" : " · Available for purchase soon")}
           </p>
         </div>
       </div>

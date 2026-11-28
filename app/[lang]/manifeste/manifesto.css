@@ -79,3 +79,43 @@
   .manifesto-hero, .manifesto-pages { grid-template-columns: minmax(0, 1fr); }
   .manifesto-cover { width: min(68vw, 240px); }
 }
+
+.manifesto-checkout:not(:empty) {
+  margin-block: 14px;
+}
+
+.manifesto-button:disabled {
+  opacity: .75;
+  cursor: progress;
+}
+
+.manifesto-product {
+  margin-block-start: clamp(18px, 3vw, 32px);
+}
+.manifesto-product .manifesto-cover {
+  width: min(55vw, 220px);
+}
+
+.manifesto-checkout-form {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.manifesto-checkout-form summary {
+  min-height: 32px;
+  cursor: pointer;
+  color: #c5c9b9;
+}
+.manifesto-checkout-form label {
+  display: block;
+  font-size: .86rem;
+}
+.manifesto-checkout-form input {
+  width: min(100%, 220px);
+  min-height: 44px;
+  border: 1px solid #646c52;
+  border-radius: 5px;
+  background: #0a0a0a;
+  color: inherit;
+  padding: 8px;
+}
