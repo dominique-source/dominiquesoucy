@@ -1,6 +1,7 @@
+import type { CapsuleEffect } from "./capsule-effects";
 import type { StudioProject } from "./project";
 
-export type HdEditing={motion:"calm"|"dynamic"|"intense";editorialCues:{start:number;end:number;kind:"question"|"contrast"|"emphasis"|"number";text:string}[];spokenTitle?:{text:string;start:number;end:number};subtitleWords:{word:string;start:number;end:number}[];graphicBreak?:{text:string;start:number;end:number;theme:"lime"|"black"}};
+export type HdEditing={effects?:CapsuleEffect[];motion:"calm"|"dynamic"|"intense";editorialCues:{start:number;end:number;kind:"question"|"contrast"|"emphasis"|"number";text:string}[];spokenTitle?:{text:string;start:number;end:number};subtitleWords:{word:string;start:number;end:number}[];graphicBreak?:{text:string;start:number;end:number;theme:"lime"|"black"}};
 export type HdManifestOptions={transparentForeground:boolean;reporterPortrait:boolean;editing?:HdEditing};
 export type HdRenderManifest={
   schemaVersion:1;

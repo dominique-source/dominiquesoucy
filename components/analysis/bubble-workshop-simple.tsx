@@ -5,9 +5,20 @@ import { reviewAfterTimingChange, type StudioProject } from "@/lib/analysis/proj
 import { defaultChroma } from "@/lib/analysis/chroma-key";
 import { createDraftsFromAnalysis } from "@/lib/analysis/capsule-drafts";
 import { buildHdRenderManifest, hdManifestFilename } from "@/lib/analysis/hd-render-manifest";
-import { motionFrame, editorialCues, type MotionLevel } from "./canvas-overlays";
+import { capsuleEffectFrame, capsuleEffectKinds, type CapsuleEffect } from "@/lib/analysis/capsule-effects";
 import { renderLocalMp4 } from "./local-mp4";
 import { createTransparentBubblePng,downloadBubblePng } from "@/lib/analysis/transparent-bubble-png";
+
+const effectNames: Record<CapsuleEffect["kind"], [string, string]> = {
+  "zoom-in": ["Zoom avant sec", "Quick punch-in"],
+  "zoom-in-slow": ["Zoom avant progressif", "Slow punch-in"],
+  reset: ["Retour au plan normal", "Return to normal framing"],
+  "zoom-out-slow": ["Zoom arrière progressif", "Slow pull-back"],
+  pan: ["Recadrage latéral", "Side reframing"],
+  text: ["Mot ou phrase clé", "Key word or short phrase"],
+  contrast: ["Contraste en deux temps", "Two-part contrast"],
+  freeze: ["Arrêt sur image", "Freeze frame"],
+};
 
 type Capsule = StudioProject["capsules"][number];
 type Style = "conversation" | "quote" | "rafale" | "none";
@@ -102,7 +113,9 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const fr=lang==="fr";
   const capsules=project.capsules;
   const current=capsules.find(c=>c.id===project.selectedCapsuleId)||capsules[0];
-  const [motion,setMotion]=useState<MotionLevel>("dynamic");
+  const [effectKind,setEffectKind]=useState<CapsuleEffect["kind"]>("zoom-in");
+  const freezeCanvas=useRef<HTMLCanvasElement>(null);
+  const freezeKey=useRef("");
   const [playTime,setPlayTime]=useState(0);
   const [previewPlaying,setPreviewPlaying]=useState(false);
   const [previewUrl,setPreviewUrl]=useState("");
@@ -192,12 +205,9 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
     onChange({capsules:[...capsules,c],selectedCapsuleId:c.id,stage:"editing"});
   }
 
-  function editCues(c:Capsule){
-    const offset=project.timeline.offsets[project.timeline.audioSource];
-    return editorialCues(project.timedWords.map(w=>({...w,start:w.start-offset,end:w.end-offset})).filter(w=>w.start>=c.start&&w.end<=c.end).sort((a,b)=>a.start-b.start),motion);
-  }
   const selectedStyle=workshopStyle(current);
-  const framing=motionFrame(playTime,motion,current?editCues(current):[]);
+  const effects=current?.effects??[];
+  const framing=capsuleEffectFrame(effects,playTime-(current?.start??0));
   const format:Format=current?.format||project.format;
   const timeValid=!!current&&hasValidTiming(current,project.timeline.duration);
   const previewDuration=timeValid&&current&&mediaDuration>0
@@ -249,7 +259,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         ...capsule,
         style,
         keying:{...defaultChroma,enabled:false},background:"original",
-      },{transparentForeground:false,reporterPortrait:hasPortrait,editing:{motion,editorialCues:editCues(capsule),subtitleWords:[]}});
+      },{transparentForeground:false,reporterPortrait:hasPortrait,editing:{motion:"calm",editorialCues:[],subtitleWords:[],effects:capsule.effects??[]}});
       if(reporter)manifest.portraitAsset=reporter.id+".png";
       const url=URL.createObjectURL(new Blob([JSON.stringify(manifest,null,2)],{type:"application/json"}));
       const link=document.createElement("a");link.href=url;link.download=hdManifestFilename(capsule);
@@ -279,7 +289,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       let graphic:ImageBitmap|undefined;
       try{
         if(style!=="none")graphic=await createImageBitmap(await createTransparentBubblePng({style,question:capsule.bubble,caption:capsule.caption,journalistName:capsule.journalistName,journalistOutlet:capsule.journalistOutlet,questionAttribution:capsule.questionAttribution,portraitFile:style==="conversation"?await portraitFor(capsule):null}));
-        const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style,background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,motion,editorialCues:editCues(capsule)},onProgress:progress=>setRendering({id:capsule.id,progress})});
+        const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style,background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,effects:capsule.effects??[]},onProgress:progress=>setRendering({id:capsule.id,progress})});
         const filename=hdManifestFilename(capsule).replace(/\.json$/,".mp4");
         const result=URL.createObjectURL(blob);outputUrls.current.push(result);
         setOutputs(old=>({...old,[capsule.id]:{url:result,filename}}));
@@ -338,10 +348,9 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         <strong>{fr?"2. APERÇU SUR TA VIDÉO":"2. PREVIEW ON YOUR VIDEO"}</strong>
         {mediaDuration>0&&<p className="analysis-note">{fr?"Vidéo source : ":"Source video: "}{Math.floor(mediaDuration/60)}:{String(Math.floor(mediaDuration%60)).padStart(2,"0")}{Math.abs(mediaDuration-project.timeline.duration)>2&&(fr?" · Durée différente du projet : vérifie le fichier source.":" · Project duration differs: check source file.")}</p>}
         {current&&current.end>current.start&&mediaDuration>0&&current.end>mediaDuration&&<p role="alert">{fr?"Cet extrait dépasse la vidéo chargée. Importe le master complet.":"This clip exceeds the loaded video. Import the full master."}</p>}
-        <div className="studio-bubble-editor-simple"><strong>{fr?"RYTHME DU MONTAGE":"EDITING PACE"}</strong><div role="group" aria-label={fr?"Intensité":"Intensity"}>{(["calm","dynamic","intense"] as const).map(level=><button key={level} type="button" className={motion===level?"analysis-primary":"analysis-secondary"} aria-pressed={motion===level} onClick={()=>{setMotion(level);setOutputs({})}}>{level==="calm"?(fr?"SOBRE":"CALM"):level==="dynamic"?(fr?"DYNAMIQUE":"DYNAMIC"):"INTENSE"}</button>)}</div><p className="analysis-note">{fr?"Zooms déclenchés par les mots du discours, sans modifier les bulles. Appliqués au MP4 navigateur.":"Speech-triggered zooms without changing graphics. Applied to browser MP4."}</p></div>
         <div className={"studio-bubble-preview format-"+format.replace(":","-")} style={{overflow:"hidden"}}>
           {previewUrl?<video ref={videoRef} src={previewUrl} playsInline preload="metadata"
-            style={{transform:`scale(${framing.zoom})`,filter:framing.gray?"grayscale(1)":"none"}}
+            style={{transform:`translateX(${framing.shift*100}%) scale(${framing.zoom})`}}
             onPlay={()=>setPreviewPlaying(true)} onPause={()=>setPreviewPlaying(false)}
             onTimeUpdate={e=>{
               const player=e.currentTarget;
@@ -350,6 +359,14 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
                 player.pause();
                 if(player.currentTime>end)player.currentTime=end;
               }
+              const frozen=capsuleEffectFrame(effects,player.currentTime-(current?.start??0)).freeze;
+              const snapshot=freezeCanvas.current;
+              const key=frozen?`${current?.id}:${frozen.id}`:"";
+              if(key&&key!==freezeKey.current&&snapshot&&player.videoWidth&&player.readyState>=2){
+                snapshot.width=player.videoWidth;snapshot.height=player.videoHeight;
+                snapshot.getContext("2d")?.drawImage(player,0,0);
+              }
+              freezeKey.current=key;
               setPlayTime(player.currentTime);
             }}
             onLoadedMetadata={e=>{const duration=e.currentTarget.duration;if(Number.isFinite(duration)&&duration>0)setMediaDuration(duration)}}/>:<div className="studio-bubble-no-video">
@@ -357,6 +374,10 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             <strong>{fr?"TA VIDÉO PREMIERE ICI":"YOUR PREMIERE VIDEO HERE"}</strong>
             <small>{fr?"Importe ton MP4 pour voir les bulles par-dessus.":"Import your MP4 to see the bubbles on top."}</small>
           </div>}
+          <canvas className="studio-effect-freeze" ref={freezeCanvas} aria-hidden="true"
+            hidden={!framing.freeze||!previewUrl}
+            style={{transform:`translateX(${framing.shift*100}%) scale(${framing.zoom})`}}/>
+          {framing.text&&<div className="studio-effect-text" aria-hidden="true">{framing.text}</div>}
           <div className="studio-bubble-video-top" aria-hidden="true">
             <b>DOM SOUCY <em>MEDIA.</em></b><span>● {fr?"EN DIRECT":"LIVE"}</span>
           </div>
@@ -398,6 +419,48 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       </div>
 
       <div className="studio-bubble-choice-side">
+        {current&&<section className="studio-effects-panel" aria-label={fr?"Effets de la capsule":"Clip effects"}>
+          <strong>{fr?"EFFETS DE LA CAPSULE":"CLIP EFFECTS"}</strong>
+          <div className="studio-effects-bank">
+            <select aria-label={fr?"Banque d’effets":"Effect library"} value={effectKind}
+              onChange={e=>setEffectKind(e.currentTarget.value as CapsuleEffect["kind"])}>
+              {capsuleEffectKinds.map(kind=><option key={kind} value={kind}>{effectNames[kind][fr?0:1]}</option>)}
+            </select>
+            <button type="button" className="analysis-secondary" disabled={!timeValid||effects.length>=80}
+              onClick={()=>update({effects:[...effects,{id:crypto.randomUUID(),kind:effectKind,enabled:true,
+                at:Math.round(Math.min(previewElapsed,Math.max(0,current.end-current.start-.1))*10)/10}]})}>
+              {fr?"Ajouter à":"Add at"} {clipTime(previewElapsed)}
+            </button>
+          </div>
+          {[...effects].sort((a,b)=>a.at-b.at).map(effect=>{
+            const patch=(value:Partial<CapsuleEffect>)=>update({effects:effects.map(item=>item.id===effect.id?{...item,...value}:item)});
+            return <div className="studio-effect-row" key={effect.id}>
+              <button type="button" className="analysis-secondary" disabled={!previewDuration||effect.at>=previewDuration}
+                onClick={()=>{
+                  const player=videoRef.current;
+                  if(!player)return;
+                  player.pause();
+                  player.currentTime=current.start+effect.at;
+                  setPlayTime(player.currentTime);
+                }}>{clipTime(effect.at)}</button>
+              <label><input type="checkbox" checked={effect.enabled}
+                onChange={e=>patch({enabled:e.currentTarget.checked})}/> {effectNames[effect.kind][fr?0:1]}</label>
+              <button type="button" className="analysis-secondary"
+                aria-label={fr?`Retirer ${effectNames[effect.kind][0]}`:`Remove ${effectNames[effect.kind][1]}`}
+                onClick={()=>update({effects:effects.filter(item=>item.id!==effect.id)})}>×</button>
+              {(effect.kind==="text"||effect.kind==="contrast")&&<input className="studio-effect-detail" type="text" maxLength={60}
+                aria-label={fr?"Texte de l’effet":"Effect text"} value={effect.text??""}
+                placeholder={fr?"Texte court":"Short text"} onChange={e=>patch({text:e.currentTarget.value})}/>}
+              {effect.kind==="contrast"&&<input className="studio-effect-detail" type="text" maxLength={60}
+                aria-label={fr?"Deuxième texte":"Second text"} value={effect.secondText??""}
+                placeholder={fr?"Deuxième idée":"Second idea"} onChange={e=>patch({secondText:e.currentTarget.value})}/>}
+              {effect.kind==="pan"&&<select className="studio-effect-detail" aria-label={fr?"Direction":"Direction"}
+                value={effect.direction??"left"} onChange={e=>patch({direction:e.currentTarget.value as "left"|"right"})}>
+                <option value="left">{fr?"Gauche":"Left"}</option><option value="right">{fr?"Droite":"Right"}</option>
+              </select>}
+            </div>;
+          })}
+        </section>}
         <strong>{fr?"3. CHOISIS TA BULLE":"3. CHOOSE YOUR BUBBLE"}</strong>
         <div className="studio-bubble-gallery">
           {options.map(item=><button type="button" key={item.style}

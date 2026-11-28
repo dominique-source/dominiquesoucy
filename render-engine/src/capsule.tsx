@@ -1,12 +1,14 @@
 import React from "react";
 import {
-  AbsoluteFill,Audio,Img,OffthreadVideo,Sequence,
+  AbsoluteFill,Audio,Freeze,Img,OffthreadVideo,Sequence,
   interpolate,spring,staticFile,useCurrentFrame,useVideoConfig,
 } from "remotion";
 
+import { capsuleEffectFrame, type CapsuleEffect } from "../../lib/analysis/capsule-effects";
+
 export type HdFormat="16:9"|"9:16"|"1:1";
 export type HdStyle="journalist"|"rafale"|"quote"|"editorial"|"classic"|"none";
-type Editing={motion:"calm"|"dynamic"|"intense";editorialCues:{start:number;end:number;kind:"question"|"contrast"|"emphasis"|"number";text:string}[];spokenTitle?:{text:string;start:number;end:number};subtitleWords:{word:string;start:number;end:number}[];graphicBreak?:{text:string;start:number;end:number;theme:"lime"|"black"}};
+type Editing={effects?:CapsuleEffect[];motion:"calm"|"dynamic"|"intense";editorialCues:{start:number;end:number;kind:"question"|"contrast"|"emphasis"|"number";text:string}[];spokenTitle?:{text:string;start:number;end:number};subtitleWords:{word:string;start:number;end:number}[];graphicBreak?:{text:string;start:number;end:number;theme:"lime"|"black"}};
 export type HdCapsuleProps={
   editing?:Editing;
   schemaVersion:1; projectId:string;capsuleId:string;title:string;
@@ -83,7 +85,10 @@ function PresenterMedia({props,vertical}:{props:HdCapsuleProps;vertical:boolean}
   const t=props.start+frame/fps;
   const cue=props.editing?.editorialCues.find(c=>t>=c.start&&t<c.end);
   const amount=props.editing?.motion==="calm"?.08:props.editing?.motion==="intense"?.35:.22;
-  const zoom=cue?1+amount*(cue.kind==="question"?.55:cue.kind==="contrast"?.75:1):1;
+  const effect=props.editing?.effects?capsuleEffectFrame(props.editing.effects,frame/fps):null;
+  const zoom=effect?.zoom??(cue?1+amount*(cue.kind==="question"?.55:cue.kind==="contrast"?.75:1):1);
+  const shift=effect?.shift??0;
+  const freezeFrame=effect?.freeze?Math.ceil(effect.freeze.at*fps):frame;
   const trimBefore=Math.max(0,Math.round(props.start*fps));
   const durationInFrames=Math.max(1,Math.round((props.end-props.start)*fps));
   const containsForeground=safe(props.foregroundAsset);
@@ -98,18 +103,21 @@ function PresenterMedia({props,vertical}:{props:HdCapsuleProps;vertical:boolean}
       <>
         <AbsoluteFill style={{overflow:"hidden",display:"flex",justifyContent:vertical?"center":"flex-start",
           alignItems:"center"}}>
-          <OffthreadVideo src={staticFile(props.foregroundAsset)}
+          <Freeze frame={freezeFrame} active={!!effect?.freeze}><OffthreadVideo src={staticFile(props.foregroundAsset)}
             trimBefore={trimBefore} durationInFrames={durationInFrames} transparent muted
             style={{height:vertical?"75%":"115%",width:vertical?"100%":"68%",objectFit:"contain",
-              objectPosition:"center center",transform:`${vertical?"translateY(-12%)":"translateX(-1%)"} scale(${zoom})`}}/>
+              objectPosition:"center center",transform:`${vertical?"translateY(-12%)":"translateX(-1%)"} translateX(${shift*100}%) scale(${zoom})`}}/></Freeze>
         </AbsoluteFill>
         <Audio src={staticFile(safe(props.audioAsset)?props.audioAsset:"audio.wav")}
           trimBefore={trimBefore} volume={1}/>
       </>:
       <AbsoluteFill style={{overflow:"hidden"}}>
-        <OffthreadVideo src={staticFile(props.masterAsset)}
-          trimBefore={trimBefore} durationInFrames={durationInFrames} volume={1}
-          style={{width:"100%",height:"100%",objectFit:"cover",objectPosition:"center",transform:`scale(${zoom})`}}/>
+        <Freeze frame={freezeFrame} active={!!effect?.freeze}>
+          <OffthreadVideo src={staticFile(props.masterAsset)}
+            trimBefore={trimBefore} durationInFrames={durationInFrames} muted={!!props.editing?.effects}
+            style={{width:"100%",height:"100%",objectFit:"cover",objectPosition:"center",transform:`translateX(${shift*100}%) scale(${zoom})`}}/>
+        </Freeze>
+        {props.editing?.effects&&<Audio src={staticFile(props.masterAsset)} trimBefore={trimBefore}/>}
       </AbsoluteFill>
     }
     <AbsoluteFill style={{pointerEvents:"none",background:props.style==="none"?"transparent":vertical?
@@ -215,6 +223,14 @@ function RafaleCard({props,vertical,frame}:{props:HdCapsuleProps;vertical:boolea
 const stopWords=new Set("le la les un une des de du et ou à au aux en je tu il elle on nous vous ils elles ce ces se que qui quoi pour par dans est sont a as the a an and or to of in is are you i we it that".split(" "));
 function EditorialOverlay({props}:{props:HdCapsuleProps}){
  const frame=useCurrentFrame();const {fps,width,height}=useVideoConfig();const t=props.start+frame/fps;const e=props.editing;if(!e)return null;
+ const effect=e.effects?capsuleEffectFrame(e.effects,frame/fps):null;
+ if(e.effects)return effect?.text?<AbsoluteFill style={{pointerEvents:"none"}}>
+   <div style={{position:"absolute",top:"44%",left:"6%",width:"88%",padding:".35em",
+     background:"#0a0a0a",color:lime,textAlign:"center",fontFamily:font,fontWeight:950,
+     fontStyle:"italic",fontSize:Math.min(width*.085,height*.09),overflowWrap:"anywhere"}}>
+     {upper(effect.text)}
+   </div>
+ </AbsoluteFill>:null;
  const card=e.graphicBreak;if(card&&t>=card.start&&t<card.end)return <AbsoluteFill style={{background:card.theme==="lime"?lime:"#0a0a0a",color:card.theme==="lime"?"#0a0a0a":"#f4f4ef",justifyContent:"center",alignItems:"center",padding:width*.07,textAlign:"center",fontFamily:font,fontWeight:950,fontStyle:"italic",fontSize:Math.min(width*.14,height*.18),overflowWrap:"anywhere"}}><div style={{position:"absolute",top:"7%",fontSize:width*.035}}>DOM SOUCY MEDIA.</div>{upper(card.text)}</AbsoluteFill>;
  const title=e.spokenTitle;const alpha=title?Math.max(0,Math.min(1,(t-title.start)/.18,(title.end-t)/.22)):0;
  const i=e.subtitleWords.findIndex(w=>t>=w.start&&t<w.end);const first=Math.floor(i/4)*4;const group=i<0?[]:e.subtitleWords.slice(first,first+4);

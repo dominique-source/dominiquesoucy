@@ -20,6 +20,12 @@ if(props.editing!==undefined){
  const e=props.editing;
  const timed=v=>v&&Number.isFinite(v.start)&&Number.isFinite(v.end)&&v.end>v.start&&v.start>=props.start-.1&&v.end<=props.end+3;
  if(!e||!["calm","dynamic","intense"].includes(e.motion)||!Array.isArray(e.editorialCues)||!Array.isArray(e.subtitleWords)||e.editorialCues.length>6000||e.subtitleWords.length>6000||!e.editorialCues.every(c=>timed(c)&&["question","contrast","emphasis","number"].includes(c.kind)&&typeof c.text==="string")||!e.subtitleWords.every(w=>timed(w)&&typeof w.word==="string")||(e.spokenTitle&&(!timed(e.spokenTitle)||typeof e.spokenTitle.text!=="string"))||(e.graphicBreak&&(!timed(e.graphicBreak)||typeof e.graphicBreak.text!=="string"||!["lime","black"].includes(e.graphicBreak.theme))))abort("Plan de montage dynamique invalide");
+ if(e.effects!==undefined&&(!Array.isArray(e.effects)||e.effects.length>80||!e.effects.every(effect=>
+   effect&&typeof effect.id==="string"&&typeof effect.enabled==="boolean"&&
+   Number.isFinite(effect.at)&&effect.at>=0&&effect.at<=600&&
+   ["zoom-in","zoom-in-slow","reset","zoom-out-slow","pan","text","contrast","freeze"].includes(effect.kind)&&
+   [effect.text,effect.secondText].every(text=>text===undefined||typeof text==="string"&&text.length<=60)&&
+   [undefined,"left","right"].includes(effect.direction))))abort("Effets de capsule invalides");
 }
 const optional=["foregroundAsset","audioAsset","backgroundAsset","portraitAsset","outroAsset"];
 for(const key of ["masterAsset",...optional]){

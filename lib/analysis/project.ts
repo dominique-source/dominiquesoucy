@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { capsuleEffectKinds } from "./capsule-effects";
 import { analysisResult } from "./schema";
 import { cameraKeys, type SourceKey } from "./multicam";
 import { studioBackdropIds } from "./studio-backdrops";
@@ -63,6 +64,15 @@ export const capsuleSchema=z.object({
   timingSource:z.enum(["automatic","manual","unmatched"]).optional(),
   cameraCuts:timelineSchema.shape.cuts.optional(),
   cameraEditSource:z.enum(["automatic","manual"]).optional(),
+  effects:z.array(z.object({
+    id:z.string().uuid(),
+    kind:z.enum(capsuleEffectKinds),
+    at:z.number().min(0).max(600),
+    enabled:z.boolean(),
+    text:z.string().max(60).optional(),
+    secondText:z.string().max(60).optional(),
+    direction:z.enum(["left","right"]).optional(),
+  }).strict()).max(80).optional(),
 }).strict();
 export const timedWordSchema=z.object({
  word:z.string().min(1).max(100),

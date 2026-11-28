@@ -1521,3 +1521,19 @@ a:hover {
 }
 .studio-transcript-controls input { min-width: 0; flex: 1; accent-color: var(--accent); }
 .studio-transcript-controls span { white-space: nowrap; }
+
+.studio-effects-panel { display: grid; gap: .65rem; margin-block-end: 1.5rem; }
+.studio-effects-bank, .studio-effect-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; align-items: center; }
+.studio-effect-row { grid-template-columns: auto minmax(0, 1fr) auto; border-top: 1px solid var(--line); padding-block: .45rem; }
+.studio-effect-detail { grid-column: 1 / -1; width: 100%; }
+.studio-effects-panel select, .studio-effect-detail {
+  min-width: 0; padding: .5rem; background: var(--background); color: var(--foreground);
+  border: 1px solid var(--line);
+}
+.studio-effect-freeze { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.studio-effect-text {
+  position: absolute; z-index: 2; top: 44%; left: 6%; width: 88%; padding: .35em;
+  background: #0a0a0a; color: var(--accent); text-align: center; pointer-events: none;
+  font: italic 900 clamp(16px, 3vw, 46px)/1.08 Impact, Arial, sans-serif;
+  overflow-wrap: anywhere; text-transform: uppercase;
+}

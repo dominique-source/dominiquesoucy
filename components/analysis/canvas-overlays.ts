@@ -1,3 +1,4 @@
+import { capsuleEffectFrame, type CapsuleEffect } from "@/lib/analysis/capsule-effects";
 import type { StudioProject } from "@/lib/analysis/project";
 import { keyPixels } from "@/lib/analysis/chroma-key";
 export type MotionLevel="calm"|"dynamic"|"intense";
@@ -57,7 +58,7 @@ export function drawGraphicBreak(ctx:CanvasRenderingContext2D,w:number,h:number,
  const size=Math.round(Math.min(w*.14,h*.18));ctx.font=`900 italic ${size}px Impact,Arial,sans-serif`;const rows=lines(ctx,card.text.toLocaleUpperCase(),w*.86,5);rows.forEach((row,i)=>ctx.fillText(row,w/2,h/2+(i-(rows.length-1)/2)*size*1.1,w*.86));ctx.font=`900 ${Math.round(w*.035)}px Arial,sans-serif`;ctx.fillText("DOM SOUCY MEDIA.",w/2,h*.08);ctx.restore();
 }
 type Capsule=StudioProject["capsules"][number];
-export type CanvasVisual=Pick<Capsule,"style"|"background"|"caption"|"bubble"|"textPosition"|"keying">&{backgroundUrl?:string;graphic?:ImageBitmap;motion?:MotionLevel;editorialCues?:EditorialCue[];spokenTitle?:SpokenTitle;subtitleWords?:SubtitleWord[];graphicBreak?:GraphicBreak};
+export type CanvasVisual=Pick<Capsule,"style"|"background"|"caption"|"bubble"|"textPosition"|"keying">&{backgroundUrl?:string;graphic?:ImageBitmap;motion?:MotionLevel;editorialCues?:EditorialCue[];spokenTitle?:SpokenTitle;subtitleWords?:SubtitleWord[];graphicBreak?:GraphicBreak;effects?:readonly CapsuleEffect[]};
 const backgroundCache=new Map<string,HTMLImageElement>();
 export async function preloadStudioBackground(url:string){
   if(!url.startsWith("/assets/studio/backdrops/"))throw Error("INVALID_STUDIO_BACKGROUND");
@@ -132,10 +133,13 @@ function drawKeyedVideo(
   painter.putImageData(frame,0,0);
   ctx.drawImage(source,x,y,areaW,areaH);
 }
+const freezeFrames = new WeakMap<CanvasRenderingContext2D, { id: string; frame: HTMLCanvasElement }>();
+
 export function drawStudioFrame(
  ctx:CanvasRenderingContext2D,video:HTMLVideoElement|undefined,
  width:number,height:number,t:number,start:number,visual?:CanvasVisual,
 ){
+ const effect=visual?.effects?capsuleEffectFrame(visual.effects,t-start):null;
  const card=visual?.graphicBreak;
  if(card&&t>=card.start&&t<card.end){drawGraphicBreak(ctx,width,height,card);return;}
  const bg=visual?.background||"original";
@@ -155,7 +159,7 @@ export function drawStudioFrame(
   const inset=bg==="original"?0:Math.round(Math.min(width,height)*.075);
   const areaW=width-inset*2,areaH=height-inset*2;
   const motion=visual?.motion?motionFrame(t,visual.motion,visual.editorialCues):null;
-  const zoom=motion?.zoom??(visual?.style==="quote"?1.12:1);
+  const zoom=effect?.zoom??motion?.zoom??(visual?.style==="quote"?1.12:1);
   const scale=Math.max(areaW/video.videoWidth,areaH/video.videoHeight)*zoom;
   const w=video.videoWidth*scale,h=video.videoHeight*scale;
   ctx.save();ctx.beginPath();ctx.rect(inset,inset,areaW,areaH);ctx.clip();
@@ -163,11 +167,33 @@ export function drawStudioFrame(
     drawKeyedVideo(ctx,video,inset,inset,areaW,areaH,zoom,visual.keying);
   }else{
     if(motion?.gray)ctx.filter="grayscale(1)";
-    ctx.drawImage(video,inset+(areaW-w)/2,inset+(areaH-h)/2,w,h);
+    let source:CanvasImageSource=video;
+    if(effect?.freeze){
+      let snapshot=freezeFrames.get(ctx);
+      if(snapshot?.id!==effect.freeze.id){
+        const frame=document.createElement("canvas");
+        frame.width=video.videoWidth;frame.height=video.videoHeight;
+        frame.getContext("2d")?.drawImage(video,0,0);
+        snapshot={id:effect.freeze.id,frame};
+        freezeFrames.set(ctx,snapshot);
+      }
+      source=snapshot.frame;
+    }else freezeFrames.delete(ctx);
+    ctx.drawImage(source,inset+(areaW-w)/2+(effect?.shift??0)*areaW,inset+(areaH-h)/2,w,h);
   }
   ctx.restore();
  }
  if(!visual)return;
+ if(effect?.text){
+   ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";
+   const size=Math.round(Math.min(width*.085,height*.09));
+   ctx.font=`900 italic ${size}px Impact,Arial,sans-serif`;
+   const rows=lines(ctx,effect.text.toLocaleUpperCase(),width*.82,3);
+   const y=height*.48;
+   ctx.fillStyle="#0a0a0a";ctx.fillRect(width*.06,y-size*.7,width*.88,rows.length*size*1.12+size*.28);
+   ctx.fillStyle="#ccff00";rows.forEach((row,i)=>ctx.fillText(row,width/2,y+i*size*1.12,width*.82));
+   ctx.restore();
+ }
  drawSpokenTitle(ctx,width,height,t,visual.spokenTitle);
  if(visual.subtitleWords)drawSubtitles(ctx,width,height,t,visual.subtitleWords);
  const u=Math.max(0,t-start);
