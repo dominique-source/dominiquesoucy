@@ -69,6 +69,7 @@ export const capsuleSchema=z.object({
   djEvents:z.array(z.object({
     id:z.string().uuid(), at:z.number().min(0).max(600), kind:z.enum(djKinds),
     enabled:z.boolean(), asset:z.string().uuid().optional(), text:z.string().max(60).optional(),
+    imageSize:z.number().min(15).max(100).optional(),
   }).strict()).max(80).optional(),
   effects:z.array(z.object({
     id:z.string().uuid(),

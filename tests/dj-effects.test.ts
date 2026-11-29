@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeDjVisual, crossedDjSounds, type DjEvent } from "../lib/analysis/dj-effects";
+import { activeDjVisual, crossedDjSounds, djImageRect, type DjEvent } from "../lib/analysis/dj-effects";
 
 const event = (kind: DjEvent["kind"], at: number, enabled = true): DjEvent =>
   ({ id: crypto.randomUUID(), kind, at, enabled });
@@ -26,4 +26,10 @@ test("DJ sound triggers once across each playback interval, including at frame z
   assert.deepEqual(crossedDjSounds(events,1.99,2.02),[other]);
   assert.deepEqual(crossedDjSounds(events,1,2.02),[]);
   assert.deepEqual(crossedDjSounds(events,2.02,1.99),[]);
+});
+
+test("DJ images keep their aspect ratio and leave the underlying video visible",()=>{
+  assert.deepEqual(djImageRect(720,1280,1200,600),{x:162,y:541,width:396,height:198});
+  assert.deepEqual(djImageRect(720,1280,1200,600,100),{x:0,y:460,width:720,height:360});
+  assert.deepEqual(djImageRect(720,1280,720,1280,50),{x:180,y:320,width:360,height:640});
 });

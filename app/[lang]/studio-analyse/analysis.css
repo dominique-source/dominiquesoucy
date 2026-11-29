@@ -641,12 +641,6 @@
 .studio-effect-manual summary { cursor: pointer; margin-block-end: .4rem; }
 .studio-effects-list { display: grid; gap: .35rem; max-height: min(55vh, 400px); overflow: auto; }
 
-@media (min-width: 921px) {
-  .studio-bubble-lab-grid:has(> .studio-effects-side) {
-    grid-template-columns: minmax(250px, .95fr) minmax(0, 1.2fr) minmax(205px, .72fr);
-    gap: clamp(12px, 1.5vw, 22px);
-  }
-}
 .studio-dj { display:grid; gap:.65rem; padding:.65rem; border:1px solid #787d71; border-radius:9px; background:#101110; }
 .studio-dj-header { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
 .studio-dj-header strong { font:italic 800 clamp(21px,2.6vw,32px)/1 var(--font-display), sans-serif; }
@@ -673,3 +667,22 @@
 .studio-dj-event button { background:transparent; border:0; color:#f4f4ef; text-align:start; padding:.32rem; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
 .studio-dj-event[data-enabled="false"] button[aria-pressed] { opacity:.55; text-decoration:line-through; }
 .studio-dj-overlay { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3; }
+
+@media (min-width: 921px) {
+  .studio-bubble-lab-grid:has(> .studio-dj-side) {
+    grid-template-columns: minmax(155px, .68fr) minmax(0, 1.35fr) minmax(240px, 1fr);
+    gap: clamp(12px, 1.5vw, 22px);
+  }
+}
+.studio-dj-side { min-width: 0; }
+.studio-dj-size { display:grid; gap:.2rem; font-size:.78rem; padding-block:.25rem; min-width:0; }
+.studio-dj-size > span { display:flex; justify-content:space-between; gap:.25rem; }
+.studio-dj-size input { width:100%; accent-color:#ccff00; }
+.studio-dj-event-size { grid-column:1/-1; }
+.studio-dj-image-track { position:relative; height:1.25rem; margin-inline:.6rem; border-top:1px solid #666; }
+.studio-dj-image-track button {
+  position:absolute; top:.15rem; transform:translateX(-50%); border:1px solid #778b36;
+  border-radius:4px; color:#ccff00; background:#1b1c18; cursor:pointer;
+  padding:0 .22rem; line-height:1rem;
+}
+.studio-dj-image-track button[data-enabled="false"] { opacity:.55; }

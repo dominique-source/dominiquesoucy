@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { saveDjImage, getDjImage, prepareDjImage } from "@/lib/analysis/dj-images";
-import { type DjEvent, type DjKind, djDuration } from "@/lib/analysis/dj-effects";
+import { type DjEvent, type DjKind, DEFAULT_DJ_IMAGE_SIZE, djDuration } from "@/lib/analysis/dj-effects";
 
-type Slot = { id: string; label: string };
+type Slot = { id: string; label: string; size?: number };
 const pads = [
   ["image", "image", "image"],
   ["headline", "graffiti", "flash"],
@@ -35,10 +35,10 @@ function DjThumbnail({ slot }: { slot: Slot }) {
   return url ? <img src={url} alt="" title={slot.label}/> : <span aria-hidden="true">▧</span>;
 }
 
-export function DjConsole({ fr, projectId, time, formatTime, events, disabled, onPad, onToggle, onDelete, onSeek }: {
+export function DjConsole({ fr, projectId, time, formatTime, events, disabled, onPad, onToggle, onDelete, onSeek, onResize }: {
   fr:boolean;projectId:string;time:number;formatTime:(time:number)=>string;
-  events:readonly DjEvent[];disabled:boolean;onPad:(kind:DjKind,source?:string)=>void;
-  onToggle:(id:string)=>void;onDelete:(id:string)=>void;onSeek:(time:number)=>void;
+  events:readonly DjEvent[];disabled:boolean;onPad:(kind:DjKind,source?:string,size?:number)=>void;
+  onToggle:(id:string)=>void;onDelete:(id:string)=>void;onSeek:(time:number)=>void;onResize:(id:string,size:number)=>void;
 }) {
   const key=`dom-soucy-dj-pads:${projectId}`;
   const [slots,setSlots]=useState<Slot[]>([]);
@@ -79,6 +79,16 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
       <summary>{fr?"Préparer les pads":"Prepare pads"}</summary>
       <input type="text" maxLength={60} value={headline} onChange={e=>setHeadline(e.currentTarget.value)}
         aria-label={fr?"Texte choc":"Headline text"} placeholder={fr?"Ton texte choc":"Your headline"}/>
+      {slots.map((slot,i)=><label className="studio-dj-size" key={slot.id}>
+        <span>{fr?"Taille":"Size"} · {label.image[fr?0:1]} 0{i+1} <b>{slot.size??DEFAULT_DJ_IMAGE_SIZE}%</b></span>
+        <input type="range" min={15} max={100} step={1} value={slot.size??DEFAULT_DJ_IMAGE_SIZE}
+          onChange={event=>{
+            const size=Number(event.currentTarget.value);
+            const next=slots.map(item=>item.id===slot.id?{...item,size}:item);
+            setSlots(next);
+            try{localStorage.setItem(key,JSON.stringify(next))}catch{setError(true)}
+          }}/>
+      </label>)}
       <div>{pads.flat().map((kind,i)=><label key={i}>
         <input type="checkbox" checked={!off.includes(i)} onChange={e=>setOff(e.currentTarget.checked?off.filter(n=>n!==i):[...off,i])}/>
         {i<3?`${label.image[fr?0:1]} 0${i+1}`:label[kind][fr?0:1]}
@@ -93,7 +103,7 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
         const active=hit?.pad===index&&time>=hit.at&&time<hit.at+djDuration(kind);
         return <button type="button" className="studio-dj-pad" key={index} data-hit={active}
           disabled={disabled||off.includes(index)||((kind==="image"||kind==="headline")&&!source)}
-          onClick={()=>{setHit({pad:index,at:time});onPad(kind,source)}}>
+          onClick={()=>{setHit({pad:index,at:time});onPad(kind,source,kind==="image"?slot?.size??DEFAULT_DJ_IMAGE_SIZE:undefined)}}>
           {rowIndex===0&&slot?<DjThumbnail key={slot.id} slot={slot}/>:<span aria-hidden="true">{glyphs[index]||"▧"}</span>}
           <b>{name}</b>
         </button>;
@@ -106,6 +116,14 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
           {event.kind==="image" ? slots.find(slot=>slot.id===event.asset)?.label??label.image[fr?0:1] : label[event.kind][fr?0:1]}
         </button>
         <button type="button" aria-label={fr?"Supprimer l’effet":"Delete effect"} onClick={()=>onDelete(event.id)}>×</button>
+        {event.kind==="image"&&<label className="studio-dj-size studio-dj-event-size">
+          <span>{fr?"Taille de l’image":"Image size"} <b>{event.imageSize??DEFAULT_DJ_IMAGE_SIZE}%</b></span>
+          <input type="range" min={15} max={100} step={1} value={event.imageSize??DEFAULT_DJ_IMAGE_SIZE}
+            onChange={e=>{
+              if(time<event.at||time>=event.at+djDuration(event.kind))onSeek(event.at);
+              onResize(event.id,Number(e.currentTarget.value));
+            }}/>
+        </label>}
       </div>)}
     </div>
   </section>;

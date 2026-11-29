@@ -1,6 +1,6 @@
 export const djKinds = ["image", "headline", "graffiti", "flash", "impact", "woosh", "piw"] as const;
 export type DjKind = typeof djKinds[number];
-export type DjEvent = { id: string; at: number; kind: DjKind; enabled: boolean; asset?: string; text?: string };
+export type DjEvent = { id: string; at: number; kind: DjKind; enabled: boolean; asset?: string; text?: string; imageSize?: number };
 export const djSounds = ["impact", "woosh", "piw"] as const;
 export type DjSound = typeof djSounds[number];
 export const isDjSound = (kind: DjKind): kind is DjSound => (djSounds as readonly DjKind[]).includes(kind);
@@ -17,13 +17,21 @@ export function crossedDjSounds(events: readonly DjEvent[], previous: number, ti
   return events.filter(event => event.enabled && isDjSound(event.kind) && event.at > previous && event.at <= time);
 }
 
+export const DEFAULT_DJ_IMAGE_SIZE = 55;
+
+export function djImageRect(width: number, height: number, imageWidth: number, imageHeight: number, size = DEFAULT_DJ_IMAGE_SIZE) {
+  const scale = Math.min(width / imageWidth, height / imageHeight) * Math.min(100, Math.max(15, size)) / 100;
+  const w = imageWidth * scale, h = imageHeight * scale;
+  return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
+}
+
 export function drawDjVisual(ctx: CanvasRenderingContext2D, width: number, height: number,
   event: DjEvent | undefined, image?: CanvasImageSource & { width: number; height: number }) {
   if (!event) return;
   ctx.save();
   if (event.kind === "image" && image) {
-    const scale = Math.max(width / image.width, height / image.height);
-    ctx.drawImage(image, (width-image.width*scale)/2, (height-image.height*scale)/2, image.width*scale, image.height*scale);
+    const rect = djImageRect(width, height, image.width, image.height, event.imageSize);
+    ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height);
   } else if (event.kind === "headline" && event.text) {
     ctx.translate(width*.5,height*.46);
     ctx.rotate(-.055);
