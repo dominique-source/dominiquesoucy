@@ -39,8 +39,8 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
   fr:boolean;projectId:string;time:number;formatTime:(time:number)=>string;
   events:readonly DjEvent[];disabled:boolean;onPad:(kind:DjKind,source?:string,placement?:DjPlacement)=>void;
   onToggle:(id:string)=>void;onDelete:(id:string)=>void;onSeek:(time:number)=>void;onResize:(id:string,size:number)=>void;
-  onPlaceImage:(asset:string,placement:DjPlacement,save:(placement:DjPlacement)=>void)=>void;
-  onEditEvent:(event:DjEvent)=>void;
+  onPlaceImage:(asset:string,placement:DjPlacement,pad:string,save:(placement:DjPlacement)=>boolean)=>void;
+  onEditEvent:(event:DjEvent,pad?:string,save?:(placement:DjPlacement)=>boolean)=>void;
 }) {
   const key=`dom-soucy-dj-pads:${projectId}`;
   const [slots,setSlots]=useState<Slot[]>([]);
@@ -52,8 +52,13 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
   useEffect(()=>{void Promise.resolve().then(()=>setSlots(savedSlots(key)))},[key]);
 
   function saveSlot(id:string, patch:Partial<Slot>) {
-    const next=savedSlots(key).map(item=>item.id===id?{...item,...patch}:item);
-    try{localStorage.setItem(key,JSON.stringify(next));setSlots(next)}catch{setError(true)}
+    const stored=savedSlots(key);
+    if(!stored.some(slot=>slot.id===id)){setError(true);return false}
+    const next=stored.map(item=>item.id===id?{...item,...patch}:item);
+    try{
+      localStorage.setItem(key,JSON.stringify(next));setSlots(next);setError(false);
+      return true;
+    }catch{setError(true);return false}
   }
 
   return <section className="studio-dj" aria-label={fr?"Console DJ":"DJ console"}>
@@ -82,6 +87,18 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
         }}/>
     </label>
     {error&&<p role="alert">{fr?"Impossible de préparer ces images.":"Could not prepare these images."}</p>}
+    {!!slots.length&&<div className="studio-dj-pad-prep">
+      <strong>{fr?"Placement des images":"Image placement"}</strong>
+      {slots.map((slot,i)=>{
+        const pad=`${label.image[fr?0:1]} 0${i+1}`;
+        return <button className="analysis-secondary studio-dj-place" type="button" key={slot.id}
+          onClick={()=>onPlaceImage(slot.id,{imageSize:slot.size??DEFAULT_DJ_IMAGE_SIZE,...slot.placement},pad,
+            placement=>saveSlot(slot.id,{placement,size:placement.imageSize}))}>
+          <span>{fr?"Préparer":"Set up"} · {pad}</span>
+          {slot.placement&&<small>{fr?"✓ Placement enregistré":"✓ Placement saved"}</small>}
+        </button>;
+      })}
+    </div>}
     <details className="studio-dj-setup">
       <summary>{fr?"Préparer les pads":"Prepare pads"}</summary>
       <input type="text" maxLength={60} value={headline} onChange={e=>setHeadline(e.currentTarget.value)}
@@ -106,22 +123,20 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
         </button>;
       })}
     </div>)}
-    {!!slots.length&&<div className="studio-dj-place-options">
-      {slots.map((slot,i)=><button className="analysis-secondary studio-dj-place" type="button" key={slot.id}
-        onClick={()=>onPlaceImage(slot.id,{imageSize:slot.size??DEFAULT_DJ_IMAGE_SIZE,...slot.placement},
-          placement=>saveSlot(slot.id,{placement,size:placement.imageSize}))}>
-        {fr?"Placer":"Position"} · {label.image[fr?0:1]} 0{i+1}
-      </button>)}
-    </div>}
     <div className="studio-dj-events">
-      {[...events].sort((a,b)=>a.at-b.at).map(event=><div className="studio-dj-event" key={event.id} data-enabled={event.enabled}>
+      {[...events].sort((a,b)=>a.at-b.at).map(event=>{
+        const index=slots.findIndex(slot=>slot.id===event.asset);
+        return <div className="studio-dj-event" key={event.id} data-enabled={event.enabled}>
         <button type="button" onClick={()=>onSeek(event.at)}>{formatTime(event.at)}</button>
         <button type="button" aria-pressed={event.enabled} onClick={()=>onToggle(event.id)}>
           {event.kind==="image" ? slots.find(slot=>slot.id===event.asset)?.label??label.image[fr?0:1] : label[event.kind][fr?0:1]}
         </button>
         <button type="button" aria-label={fr?"Supprimer l’effet":"Delete effect"} onClick={()=>onDelete(event.id)}>×</button>
         {event.kind==="image"&&event.asset&&<button type="button" className="studio-dj-event-size"
-          onClick={()=>onEditEvent(event)}>{fr?"Placer sur la vidéo":"Position on video"}</button>}
+          onClick={()=>onEditEvent(event,index<0?undefined:`${label.image[fr?0:1]} 0${index+1}`,
+            index<0?undefined:placement=>saveSlot(slots[index].id,{placement,size:placement.imageSize}))}>
+          {fr?"Placer sur la vidéo":"Position on video"}
+        </button>}
         {event.kind==="image"&&<label className="studio-dj-size studio-dj-event-size">
           <span>{fr?"Taille de l’image":"Image size"} <b>{event.imageSize??DEFAULT_DJ_IMAGE_SIZE}%</b></span>
           <input type="range" min={15} max={100} step={1} value={event.imageSize??DEFAULT_DJ_IMAGE_SIZE}
@@ -130,7 +145,7 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
               onResize(event.id,Number(e.currentTarget.value));
             }}/>
         </label>}
-      </div>)}
+      </div>;})}
     </div>
   </section>;
 }

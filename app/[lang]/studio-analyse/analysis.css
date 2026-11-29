@@ -722,3 +722,8 @@
 .studio-dj-event button.studio-dj-event-size { color:#9ed0ff; }
 .studio-dj-place-options { display:flex; gap:.3rem; flex-wrap:wrap; }
 .studio-dj-place-options .studio-dj-place { width:auto; margin:0; padding:.4rem; font-size:.76rem; }
+
+.studio-dj-pad-prep { display:grid; gap:.35rem; }
+.studio-dj-pad-prep .studio-dj-place { display:flex; justify-content:space-between; align-items:center; gap:.35rem; margin:0; font-size:.78rem; }
+.studio-dj-pad-prep small { color:#ccff00; font-size:.68rem; }
+.studio-dj-placement-tools > strong { flex-basis:100%; color:#9ed0ff; }

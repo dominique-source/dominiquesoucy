@@ -127,7 +127,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const freezeKey=useRef("");
   const [playTime,setPlayTime]=useState(0);
   const [imageEditor,setImageEditor]=useState<{
-    clipId:string;asset:string;placement:DjPlacement;eventId?:string;saveSlot?:(placement:DjPlacement)=>void;
+    clipId:string;asset:string;placement:DjPlacement;eventId?:string;pad?:string;saveSlot?:(placement:DjPlacement)=>boolean;
   }|null>(null);
   const djAudio=useRef<AudioContext|null>(null);
   const djPrevious=useRef(-.001);
@@ -531,17 +531,24 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             onAdjust={editingImage?placement=>setImageEditor({...editingImage,placement}):undefined}/>
         </div>
         {editingImage&&<div className="studio-dj-placement-tools">
+          {editingImage.pad&&<strong>{fr?"Pad":"Pad"} · {editingImage.pad}</strong>}
           <p>{fr?"Glisse l’image pour la placer. Tire le coin bleu pour changer sa taille.":"Drag the image to position it. Pull the blue corner to resize."}</p>
           <label>{fr?"Taille":"Size"} · {editingImage.placement.imageSize??DEFAULT_DJ_IMAGE_SIZE}%
             <input type="range" min={15} max={100} step={1} value={editingImage.placement.imageSize??DEFAULT_DJ_IMAGE_SIZE}
               onChange={e=>setImageEditor({...editingImage,placement:{...editingImage.placement,imageSize:Number(e.currentTarget.value)}})}/>
           </label>
-          <button type="button" className="analysis-primary" onClick={()=>{
+          {editingImage.saveSlot&&<button type="button" className="analysis-primary" onClick={()=>{
+            if(!editingImage.saveSlot?.(editingImage.placement))return;
             if(editingImage.eventId)update({djEvents:(djEvents??[]).map(event=>
               event.id===editingImage.eventId?{...event,...editingImage.placement}:event)});
-            else editingImage.saveSlot?.(editingImage.placement);
             setImageEditor(null);
-          }}>{fr?"Enregistrer le placement":"Save placement"}</button>
+            setInfo(fr?"Placement enregistré sur le pad pour les prochains déclenchements.":"Placement saved to the pad for future triggers.");
+          }}>{fr?`Enregistrer sur ${editingImage.pad}`:`Save to ${editingImage.pad}`}</button>}
+          {editingImage.eventId&&<button type="button" className="analysis-secondary" onClick={()=>{
+            update({djEvents:(djEvents??[]).map(event=>
+              event.id===editingImage.eventId?{...event,...editingImage.placement}:event)});
+            setImageEditor(null);
+          }}>{fr?"Cette apparition seulement":"This appearance only"}</button>}
           <button type="button" className="analysis-secondary" onClick={()=>setImageEditor(null)}>
             {fr?"Annuler":"Cancel"}
           </button>
@@ -607,18 +614,18 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
           onToggle={id=>update({djEvents:(djEvents??[]).map(event=>event.id===id?{...event,enabled:!event.enabled}:event)})}
           onDelete={id=>update({djEvents:(djEvents??[]).filter(event=>event.id!==id)})}
           onResize={(id,imageSize)=>update({djEvents:(djEvents??[]).map(event=>event.id===id?{...event,imageSize}:event)})}
-          onPlaceImage={(asset,placement,saveSlot)=>{
+          onPlaceImage={(asset,placement,pad,saveSlot)=>{
             const player=videoRef.current;
             if(!player){setInfo(fr?"Charge la vidéo pour placer l’image.":"Load the video to position the image.");return}
             player.pause();
             player.scrollIntoView({block:"nearest"});
-            setImageEditor({clipId:current.id,asset,placement,saveSlot});
+            setImageEditor({clipId:current.id,asset,placement,pad,saveSlot});
           }}
-          onEditEvent={event=>{
+          onEditEvent={(event,pad,saveSlot)=>{
             if(!event.asset||!videoRef.current)return;
             seekDj(event.at);
             videoRef.current.scrollIntoView({block:"nearest"});
-            setImageEditor({clipId:current.id,asset:event.asset,eventId:event.id,placement:{
+            setImageEditor({clipId:current.id,asset:event.asset,eventId:event.id,pad,saveSlot,placement:{
               imageSize:event.imageSize,imageX:event.imageX,imageY:event.imageY,
             }});
           }}
