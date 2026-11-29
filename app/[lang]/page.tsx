@@ -25,6 +25,7 @@ export default async function Home({
 }) {
   const lang = locale((await params).lang);
   const d = dict(lang);
+  const archiveTitle = lang === "fr" ? "30 ans sur le terrain" : "30 years on the field";
   return (
     <div className="home-v2 home-streamlined">
       <script
@@ -44,12 +45,19 @@ export default async function Home({
       <ImpactSection lang={lang} />
       <section
         id="parcours"
-        aria-label={lang === "fr" ? "30 ans sur le terrain" : "30 years on the field"}
-        style={{ background: "#0a0a0a", width: "100%" }}
+        aria-label={archiveTitle}
+        className="home-archive"
       >
+        <div className="home-archive-toolbar">
+          <span>{archiveTitle}</span>
+          <a href="#top" className="home-archive-return">
+            <span aria-hidden="true">↑</span>
+            {lang === "fr" ? "Retour au site" : "Back to site"}
+          </a>
+        </div>
         <iframe
           src={`/journey-prototype-v6.html?lang=${lang}`}
-          title={lang === "fr" ? "30 ans sur le terrain" : "30 years on the field"}
+          title={archiveTitle}
           loading="lazy"
           className="home-archive-frame"
         />
