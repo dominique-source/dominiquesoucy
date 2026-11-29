@@ -596,16 +596,7 @@
   max-height: none;
 }
 .studio-reel-preview.studio-bubble-preview.format-9-16 .studio-bubble-video-graphics { bottom: 25%; }
-.studio-reel-square-guide {
-  position: absolute;
-  top: 50%;
-  inset-inline: 0;
-  aspect-ratio: 1;
-  transform: translateY(-50%);
-  border-block: 1px dashed #ccff00aa;
-  pointer-events: none;
-  z-index: 2;
-}
+
 .studio-reel-gallery-art > div { max-width: 145px; }
 
 .studio-reel-cover { display: grid; gap: .7rem; margin-block: 1rem; }

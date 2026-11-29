@@ -1,6 +1,5 @@
 "use client";
-import { REEL_LOGO, reelLeadSize, reelRibbonSize, reelSignatureLines } from "./reel-signature";
-import { reelGrainPath, reelStreetMarks } from "./reel-street-marks";
+import { REEL_LOGO, reelSignatureLines } from "./reel-signature";
 /** Transparent standalone graphics, rendered in local browser memory. */
 export type BubblePngInput={
  style:"conversation"|"quote"|"rafale"|"reel";question:string;caption:string;
@@ -83,49 +82,21 @@ export async function createTransparentBubblePng(v:BubblePngInput):Promise<Blob>
  const c=canvas.getContext("2d");if(!c)throw Error("CANVAS_UNAVAILABLE");
  if(document.fonts?.ready)await document.fonts.ready;
  if(v.style==="reel"){
-  const {lead,ribbon}=reelSignatureLines(content);
-  const font=(size:number)=>`italic 900 ${size}px ${FONT}`;
-  const text=(value:string,x:number,y:number,maxWidth:number,size:number,color:string)=>{
-   c.font=font(size);c.fillStyle=color;c.textAlign="center";c.textBaseline="middle";
-   c.fillText(value,x,y,maxWidth);
-  };
+  const {lines,size}=reelSignatureLines(content);
+  glass(c,64,72,1472,666);
   c.save();
-  c.fillStyle="#f4f4ef";c.globalAlpha=.55;c.fill(new Path2D(reelGrainPath));
-  for(const mark of reelStreetMarks){
-   const path=new Path2D(mark.path);
-   c.globalAlpha=mark.opacity;
-   if("width" in mark){
-    c.strokeStyle=mark.color;c.lineWidth=mark.width;c.lineCap="round";c.lineJoin="round";c.stroke(path);
-   }else{c.fillStyle=mark.color;c.fill(path);}
-  }
+  c.font=`italic 900 ${size}px ${FONT}`;
+  c.textAlign="center";c.textBaseline="middle";
+  const spacing=size*1.04;
+  lines.forEach((line,index)=>{
+   c.fillStyle=index>=Math.ceil(lines.length/2)||lines.length===1?"#ccff00":"#f4f4ef";
+   c.fillText(line,800,405+(index-(lines.length-1)/2)*spacing,1320);
+  });
   c.restore();
-  c.save();c.translate(800,223);c.rotate(-Math.PI/22.5);
-  c.shadowColor="#0a0a0a";c.shadowBlur=18;
-  text(lead,0,0,1290,reelLeadSize(lead),"#f4f4ef");
-  c.restore();
-  if(ribbon.length){
-   c.save();c.translate(848,508);c.rotate(-Math.PI/30);c.scale(.94,1.55);
-   c.fillStyle="#ccff00";c.beginPath();c.moveTo(-740,-77);c.lineTo(-610,-85);c.lineTo(-492,-72);c.lineTo(-309,-90);
-   c.lineTo(-130,-81);c.lineTo(52,-94);c.lineTo(222,-83);c.lineTo(472,-93);c.lineTo(745,-90);
-   c.lineTo(727,-28);c.lineTo(745,13);c.lineTo(717,74);c.lineTo(568,67);c.lineTo(376,85);
-   c.lineTo(174,75);c.lineTo(-45,88);c.lineTo(-260,75);c.lineTo(-467,88);c.lineTo(-758,79);
-   c.lineTo(-731,20);c.closePath();c.fill();
-   c.save();c.clip();
-   for(let x=-735;x<740;x+=205){
-    c.fillStyle="#f4ff462d";c.beginPath();c.moveTo(x,-100);c.lineTo(x+52,-100);
-    c.lineTo(x+8,100);c.lineTo(x-13,100);c.closePath();c.fill();
-   }
-   c.restore();
-   c.restore();
-   c.save();c.translate(848,508);c.rotate(-Math.PI/30);
-   ribbon.forEach((line,index)=>text(line,0,ribbon.length===1?0:index===0?-52:67,
-    1270,reelRibbonSize(line,index),"#0a0a0a"));
-   c.restore();
-  }
   const logo=new Image();
   logo.src=`/assets/studio/${REEL_LOGO}`;
   await logo.decode();
-  c.drawImage(logo,1088,675,432,432*logo.naturalHeight/logo.naturalWidth);
+  c.drawImage(logo,1088,700,384,384*logo.naturalHeight/logo.naturalWidth);
   return await new Promise<Blob>((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error("PNG_ENCODING_FAILED")),"image/png"));
  }
  // No full-canvas paint: the surroundings are truly transparent.

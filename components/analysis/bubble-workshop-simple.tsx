@@ -443,7 +443,6 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             hidden={!framing.freeze||!previewUrl}
             style={{transform:`translateX(${framing.shift*100}%) scale(${framing.zoom})`}}/>
           {framing.text&&<div className="studio-effect-text" aria-hidden="true">{framing.text}</div>}
-          {selectedStyle==="reel"&&format==="9:16"&&<div className="studio-reel-square-guide" aria-hidden="true"/>}
           {selectedStyle!=="reel"&&<div className="studio-bubble-video-top" aria-hidden="true">
             <b>DOM SOUCY <em>MEDIA.</em></b><span>● {fr?"EN DIRECT":"LIVE"}</span>
           </div>}
@@ -512,7 +511,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         fr?"LA QUESTION AFFICHÉE":"DISPLAYED QUESTION"}
         <textarea ref={editorRef} rows={selectedStyle==="rafale"?4:2} maxLength={selectedStyle==="rafale"?300:selectedStyle==="reel"?120:180}
           value={selectedStyle==="reel"?current.reelText??current.title:selectedStyle==="quote"?current.caption:current.bubble}
-          placeholder={selectedStyle==="reel"?(fr?"Écris une phrase courte et percutante…":"Write a short, punchy phrase…"):selectedStyle==="quote"?(fr?"Choisis la phrase à mettre en valeur…":"Choose the quote…"):
+          placeholder={selectedStyle==="reel"?(fr?"Ex. On coach des jeunes":"E.g. We coach young people"):selectedStyle==="quote"?(fr?"Choisis la phrase à mettre en valeur…":"Choose the quote…"):
             fr?"Écris la question qui apparaît dans la bulle…":"Type the question for this bubble…"}
           onChange={e=>update(selectedStyle==="reel"?{reelText:e.target.value}:selectedStyle==="quote"?{caption:e.target.value}:{bubble:e.target.value})}/>
       </label>}
