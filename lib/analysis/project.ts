@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { djKinds } from "./dj-effects";
 import { capsuleEffectKinds } from "./capsule-effects";
 import { analysisResult } from "./schema";
 import { cameraKeys, type SourceKey } from "./multicam";
@@ -65,6 +66,10 @@ export const capsuleSchema=z.object({
   timingSource:z.enum(["automatic","manual","unmatched"]).optional(),
   cameraCuts:timelineSchema.shape.cuts.optional(),
   cameraEditSource:z.enum(["automatic","manual"]).optional(),
+  djEvents:z.array(z.object({
+    id:z.string().uuid(), at:z.number().min(0).max(600), kind:z.enum(djKinds),
+    enabled:z.boolean(), asset:z.string().uuid().optional(), text:z.string().max(60).optional(),
+  }).strict()).max(80).optional(),
   effects:z.array(z.object({
     id:z.string().uuid(),
     kind:z.enum(capsuleEffectKinds),

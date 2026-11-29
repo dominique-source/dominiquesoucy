@@ -1,3 +1,4 @@
+import { activeDjVisual, drawDjVisual, isDjSound, playDjSound, type DjEvent } from "@/lib/analysis/dj-effects";
 import { drawStudioFrame, preloadStudioBackground, type CanvasVisual } from "./canvas-overlays";
 import { activeCamera, sourceTime, type CameraKey, type Cut, type SourceKey } from "@/lib/analysis/multicam";
 
@@ -13,6 +14,7 @@ type RenderOptions={
   end:number;
   format:"16:9"|"9:16"|"1:1";
   visual?:CanvasVisual;
+  dj?:{events:readonly DjEvent[];images:ReadonlyMap<string,ImageBitmap>};
   onProgress:(percentage:number)=>void;
 };
 
@@ -73,6 +75,8 @@ export async function renderLocalMp4(opts:RenderOptions):Promise<Blob>{
   let lastVideoAdvance=0;
   let lastCamera:CameraKey|undefined;
   let settled=false;
+  const heard = new Set<string>();
+  const soundSources:AudioBufferSourceNode[]=[];
   const result=new Promise<Blob>((resolve,reject)=>{
     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
     recorder.onerror=()=>reject(new Error("ENCODER_FAILED"));
@@ -108,6 +112,17 @@ export async function renderLocalMp4(opts:RenderOptions):Promise<Blob>{
         if(now-lastVideoAdvance>1500){reject(new Error("VIDEO_SOURCE_STALLED"));return;}
         try{
           drawStudioFrame(painter,video,width,height,t,opts.start,opts.visual);
+          if(opts.dj){
+            const elapsed=t-opts.start;
+            const visual=activeDjVisual(opts.dj.events,elapsed);
+            drawDjVisual(painter,width,height,visual,visual?.asset?opts.dj.images.get(visual.asset):undefined);
+            for(const event of opts.dj.events){
+              if(event.enabled&&isDjSound(event.kind)&&event.at<=elapsed&&!heard.has(event.id)){
+                heard.add(event.id);
+                soundSources.push(playDjSound(bus.ctx,bus.output,event.kind));
+              }
+            }
+          }
         }catch{reject(new Error("VIDEO_CANVAS_BLOCKED"));return}
         opts.onProgress(Math.min(100,Math.round((t-opts.start)/(opts.end-opts.start)*100)));
         if(t>=opts.end-.05){resolve();return}
@@ -122,6 +137,7 @@ export async function renderLocalMp4(opts:RenderOptions):Promise<Blob>{
     await validateMp4(blob,expected);
     return blob;
   }finally{
+    for(const source of soundSources){source.stop();source.disconnect();}
     if(watchdog)clearInterval(watchdog);
     if(frame)cancelAnimationFrame(frame);
     if(recorder.state!=="inactive")recorder.stop();

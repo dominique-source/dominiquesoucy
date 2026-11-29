@@ -9,6 +9,10 @@ import { automaticCapsuleEffects, capsuleEffectFrame, capsuleEffectKinds, type C
 import { ReelCoverEditor } from "./reel-cover-editor";
 import { ReelSignatureArt } from "@/lib/analysis/reel-signature-art";
 import { REEL_LOGO } from "@/lib/analysis/reel-signature";
+import { DjConsole } from "./dj-console";
+import { DjOverlay } from "./dj-overlay";
+import { activeDjVisual, crossedDjSounds, isDjSound, playDjSound, type DjEvent } from "@/lib/analysis/dj-effects";
+import { getDjImage } from "@/lib/analysis/dj-images";
 import { renderLocalMp4 } from "./local-mp4";
 import { createTransparentBubblePng,downloadBubblePng } from "@/lib/analysis/transparent-bubble-png";
 
@@ -122,6 +126,10 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const freezeCanvas=useRef<HTMLCanvasElement>(null);
   const freezeKey=useRef("");
   const [playTime,setPlayTime]=useState(0);
+  const djAudio=useRef<AudioContext|null>(null);
+  const djPrevious=useRef(-.001);
+  const djPlayed=useRef(new Set<string>());
+  useEffect(()=>()=>{void djAudio.current?.close()},[]);
   const [previewPlaying,setPreviewPlaying]=useState(false);
   const [previewUrl,setPreviewUrl]=useState("");
   const [mediaDuration,setMediaDuration]=useState(0);
@@ -222,6 +230,42 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const previewDuration=timeValid&&current&&mediaDuration>0
     ?Math.max(0,Math.min(current.end,mediaDuration)-current.start):0;
   const previewElapsed=current?Math.min(previewDuration,Math.max(0,playTime-current.start)):0;
+  const djEvents=current?.djEvents;
+  const djVisual=activeDjVisual(djEvents??[],previewElapsed);
+  const currentStart=current?.start??0;
+  useEffect(()=>{
+    if(!previewPlaying)return;
+    let frame=0;
+    const tick=()=>{
+      const player=videoRef.current;
+      if(!player||player.paused)return;
+      const now=Math.max(0,player.currentTime-currentStart);
+      const audio=djAudio.current;
+      if(!player.seeking&&audio?.state==="running"){
+        for(const event of crossedDjSounds(djEvents??[],djPrevious.current,now)){
+          if(isDjSound(event.kind)&&!djPlayed.current.has(event.id)){
+            playDjSound(audio,audio.destination,event.kind);
+            djPlayed.current.add(event.id);
+          }
+        }
+      }
+      if(now<djPrevious.current-.02)djPlayed.current.clear();
+      djPrevious.current=now;
+      setPlayTime(player.currentTime);
+      frame=requestAnimationFrame(tick);
+    };
+    frame=requestAnimationFrame(tick);
+    return()=>cancelAnimationFrame(frame);
+  },[previewPlaying,currentStart,djEvents]);
+  const seekDj=(time:number)=>{
+    const player=videoRef.current;
+    if(!player||time>=previewDuration)return;
+    player.pause();
+    djPlayed.current.clear();
+    djPrevious.current=time-.001;
+    player.currentTime=currentStart+time;
+    setPlayTime(player.currentTime);
+  };
   const currentEffect=orderedEffects.findLast(effect=>effect.at<=previewElapsed);
   const currentEffectId=currentEffect?.id;
   useEffect(()=>{
@@ -269,6 +313,10 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   }
 
   function exportPlan(capsule:Capsule){
+    if(capsule.djEvents?.some(event=>event.enabled&&event.at<capsule.end-capsule.start)){
+      setInfo(fr?"Utilise l’export MP4 du Studio pour inclure les effets de la console DJ.":"Use the Studio MP4 export to include DJ console effects.");
+      return;
+    }
     if(capsule.review!=="approved"||!hasValidTiming(capsule,project.timeline.duration)||!hasBubbleText(capsule))return;
     const style=workshopStyle(capsule);
     const reporter=style==="conversation"?builtinReporter(capsule):undefined;
@@ -306,16 +354,29 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       });
       const style=workshopStyle(capsule);
       let graphic:ImageBitmap|undefined;
+      const images=new Map<string,ImageBitmap>();
+      const dj=(capsule.djEvents??[]).filter(event=>event.enabled&&event.at<capsule.end-capsule.start);
       try{
+        for(const event of dj){
+          if(event.kind!=="image"||!event.asset||images.has(event.asset))continue;
+          const image=await getDjImage(event.asset);
+          if(!image)throw Error(fr?"Une image DJ est introuvable sur cet appareil.":"A DJ image is missing on this device.");
+          images.set(event.asset,await createImageBitmap(image));
+        }
         if(style!=="none")graphic=await createImageBitmap(await createTransparentBubblePng({style,question:capsule.bubble,caption:style==="reel"?capsule.reelText??capsule.title:capsule.caption,journalistName:capsule.journalistName,journalistOutlet:capsule.journalistOutlet,questionAttribution:capsule.questionAttribution,portraitFile:style==="conversation"?await portraitFor(capsule):null}));
-        const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style,background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,effects:effectsFor(capsule)},onProgress:progress=>setRendering({id:capsule.id,progress})});
+        const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style,background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,effects:effectsFor(capsule)},dj:{events:dj,images},onProgress:progress=>setRendering({id:capsule.id,progress})});
         const filename=hdManifestFilename(capsule).replace(/\.json$/,".mp4");
         const result=URL.createObjectURL(blob);outputUrls.current.push(result);
         setOutputs(old=>({...old,[capsule.id]:{url:result,filename}}));
         setInfo(fr?"MP4 prêt : télécharge-le puis prépare sa publication.":"MP4 ready: download it and prepare publication.");
         onEvent("export",filename,"success");
-      }finally{graphic?.close()}
-    }catch(error){setInfo((fr?"Rendu navigateur impossible. Essaie le moteur HD local. ":"Browser render unavailable. Try the local HD engine. ")+(error instanceof Error?error.message:""));}
+      }finally{graphic?.close();for(const image of images.values())image.close()}
+    }catch(error){
+      const hasDj=capsule.djEvents?.some(event=>event.enabled&&event.at<capsule.end-capsule.start);
+      const message=hasDj?(fr?"Rendu MP4 impossible. ":"MP4 render unavailable. "):
+        (fr?"Rendu navigateur impossible. Essaie le moteur HD local. ":"Browser render unavailable. Try the local HD engine. ");
+      setInfo(message+(error instanceof Error?error.message:""));
+    }
     finally{video.pause();video.removeAttribute("src");video.load();URL.revokeObjectURL(url);setRendering(null)}
   }
   function exportCalendar(c:Capsule){
@@ -363,7 +424,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
     </div>}
 
     <div className="studio-bubble-lab-grid">
-        {current&&<section className="studio-effects-panel" aria-label={fr?"Effets de la capsule":"Clip effects"}>
+        {current&&<aside className="studio-effects-side"><section className="studio-effects-panel" aria-label={fr?"Effets de la capsule":"Clip effects"}>
           <strong>{fr?"EFFETS DE LA CAPSULE":"CLIP EFFECTS"}</strong>
           <details className="studio-effect-manual"><summary>{fr?"Ajout manuel":"Manual effects"}</summary>
           <div className="studio-effects-bank">
@@ -408,7 +469,29 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
               </select>}
             </div>;
           })}</div>
-        </section>}
+        </section>
+        <DjConsole key={project.id} fr={fr} projectId={project.id} time={previewElapsed}
+          formatTime={clipTime} events={djEvents??[]} disabled={!previewDuration||previewElapsed>=previewDuration||(djEvents?.length??0)>=80}
+          onSeek={seekDj}
+          onToggle={id=>update({djEvents:(djEvents??[]).map(event=>event.id===id?{...event,enabled:!event.enabled}:event)})}
+          onDelete={id=>update({djEvents:(djEvents??[]).filter(event=>event.id!==id)})}
+          onPad={(kind,source)=>{
+            const player=videoRef.current;
+            if(!player||player.seeking)return;
+            const elapsed=Math.max(0,player.currentTime-current.start);
+            if(elapsed>=previewDuration)return;
+            const event:DjEvent={id:crypto.randomUUID(),kind,at:Math.floor(elapsed*1000)/1000,enabled:true,
+              ...(kind==="image"?{asset:source}:kind==="headline"?{text:source}:{})};
+            if(isDjSound(kind)){
+              const sound=kind;
+              const audio=djAudio.current??=new AudioContext();
+              djPlayed.current.add(event.id);
+              void audio.resume().then(()=>playDjSound(audio,audio.destination,sound)).catch(()=>{});
+            }
+            setPlayTime(player.currentTime);
+            update({djEvents:[...(djEvents??[]),event]});
+          }}/>
+        </aside>}
       <div className="studio-bubble-video-side">
         <strong>{fr?"2. APERÇU SUR TA VIDÉO":"2. PREVIEW ON YOUR VIDEO"}</strong>
         {mediaDuration>0&&<p className="analysis-note">{fr?"Vidéo source : ":"Source video: "}{Math.floor(mediaDuration/60)}:{String(Math.floor(mediaDuration%60)).padStart(2,"0")}{Math.abs(mediaDuration-project.timeline.duration)>2&&(fr?" · Durée différente du projet : vérifie le fichier source.":" · Project duration differs: check source file.")}</p>}
@@ -417,6 +500,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
           {previewUrl?<video ref={videoRef} src={previewUrl} playsInline preload="metadata"
             style={{transform:`translateX(${framing.shift*100}%) scale(${framing.zoom})`}}
             onPlay={()=>setPreviewPlaying(true)} onPause={()=>setPreviewPlaying(false)}
+            onSeeking={e=>{djPlayed.current.clear();djPrevious.current=e.currentTarget.currentTime-currentStart-.001}}
             onTimeUpdate={e=>{
               const player=e.currentTarget;
               const end=current?current.start+previewDuration:0;
@@ -457,6 +541,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
               portraitUrl={builtinReporter(current)?reporterUrl(builtinReporter(current)!.id):journalistPhotoUrl}/>
           </button>}
           {selectedStyle!=="reel"&&<div className="studio-bubble-video-bottom" aria-hidden="true"><b> / </b> DOMINIQUE SOUCY</div>}
+          <DjOverlay event={djVisual} format={format}/>
         </div>
         {previewUrl&&current&&<div className="studio-transcript-controls">
           <button type="button" className="analysis-secondary" disabled={!previewDuration} onClick={()=>{
@@ -465,6 +550,10 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             if(!player.paused){player.pause();return}
             if(player.currentTime<current.start||player.currentTime>=current.start+previewDuration){
               player.currentTime=current.start;
+            }
+            if(djEvents?.some(event=>isDjSound(event.kind))){
+              const audio=djAudio.current??=new AudioContext();
+              void audio.resume().catch(()=>{});
             }
             void player.play().catch(()=>setInfo(fr?"Impossible de lire l’aperçu.":"Unable to play the preview."));
           }}>{previewPlaying?"Pause":fr?"Lecture":"Play"}</button>

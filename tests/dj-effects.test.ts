@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { activeDjVisual, crossedDjSounds, type DjEvent } from "../lib/analysis/dj-effects";
+
+const event = (kind: DjEvent["kind"], at: number, enabled = true): DjEvent =>
+  ({ id: crypto.randomUUID(), kind, at, enabled });
+
+test("DJ visuals follow the playhead, with the last triggered visual in front",()=>{
+  const image=event("image",1);
+  const flash=event("flash",1.2);
+  const disabled=event("graffiti",1.23,false);
+  const events=[image,flash,disabled,event("impact",1.1)];
+  assert.equal(activeDjVisual(events,.99),undefined);
+  assert.equal(activeDjVisual(events,1),image);
+  assert.equal(activeDjVisual(events,1.24),flash);
+  assert.equal(activeDjVisual(events,1.4),image);
+  assert.equal(activeDjVisual(events,2),undefined);
+});
+
+test("DJ sound triggers once across each playback interval, including at frame zero",()=>{
+  const first=event("impact",0);
+  const other=event("woosh",2);
+  const events=[first,other,event("piw",2,false),event("flash",2)];
+  assert.deepEqual(crossedDjSounds(events,-.001,0),[first]);
+  assert.deepEqual(crossedDjSounds(events,0,.02),[]);
+  assert.deepEqual(crossedDjSounds(events,1.99,2.02),[other]);
+  assert.deepEqual(crossedDjSounds(events,1,2.02),[]);
+  assert.deepEqual(crossedDjSounds(events,2.02,1.99),[]);
+});
