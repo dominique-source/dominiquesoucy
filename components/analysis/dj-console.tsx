@@ -1,24 +1,45 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { saveDjImage, getDjImage, prepareDjImage } from "@/lib/analysis/dj-images";
-import { type DjEvent, type DjKind, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE, djDuration } from "@/lib/analysis/dj-effects";
+import { type DjEvent, type DjKind, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE, djDuration, playDjSound } from "@/lib/analysis/dj-effects";
+
+import { djVisualBank, djSoundBank, djVisuals, djSounds, type DjVisual, type DjSound } from "@/lib/analysis/dj-catalog";
 
 type Slot = { id: string; label: string; size?: number; placement?: DjPlacement };
-const pads = [
-  ["image", "image", "image"],
-  ["headline", "graffiti", "flash"],
-  ["impact", "woosh", "piw"],
-] as const;
-const label: Record<DjKind, [string,string]> = {
-  image:["Image","Image"],headline:["Texte choc","Headline"],graffiti:["Graffiti","Graffiti"],
-  flash:["Flash lime","Lime flash"],impact:["Impact","Impact"],woosh:["Woosh","Woosh"],piw:["Piw piw","Piw piw"],
-};
-const glyphs=["","","","T","✦","ϟ","✷","»","◉"];
+
+const label:Record<DjKind,readonly [string,string]>={image:["Image","Image"],...djVisualBank,...djSoundBank};
+const visualsDefault:DjVisual[]=["headline","graffiti","flash"];
+const soundsDefault:DjSound[]=["impact","woosh","piw"];
+type Setup={images:string[];visuals:DjVisual[];sounds:DjSound[];placement:Record<string,DjPlacement>;headline:string};
 
 function savedSlots(key:string): Slot[] {
   try { return JSON.parse(localStorage.getItem(key)||"[]") as Slot[]; }
   catch { return []; }
+}
+
+function loadSetup(key:string,legacy:Slot[]):Setup {
+  const fallback:Setup={
+    images:legacy.slice(0,3).map(slot=>slot.id),visuals:visualsDefault,sounds:soundsDefault,
+    placement:Object.fromEntries(legacy.map(slot=>[slot.id,{imageSize:slot.size??DEFAULT_DJ_IMAGE_SIZE,...slot.placement}])),
+    headline:"",
+  };
+  try {
+    const saved=JSON.parse(localStorage.getItem(key)||"null") as Partial<Setup>|null;
+    if(!saved)return fallback;
+    return {
+      images:Array.isArray(saved.images)?saved.images.filter(id=>typeof id==="string").slice(0,3):fallback.images,
+      visuals:Array.isArray(saved.visuals)?saved.visuals.filter(kind=>djVisuals.includes(kind)).slice(0,3):fallback.visuals,
+      sounds:Array.isArray(saved.sounds)?saved.sounds.filter(kind=>djSounds.includes(kind)).slice(0,3):fallback.sounds,
+      placement:saved.placement&&typeof saved.placement==="object"?saved.placement:fallback.placement,
+      headline:typeof saved.headline==="string"?saved.headline.slice(0,60):"",
+    };
+  }
+  catch { return fallback; }
+}
+
+function toggleChoice<T>(items:readonly T[],selected:T) {
+  return items.includes(selected)?items.filter(item=>item!==selected):items.length<3?[...items,selected]:[...items];
 }
 
 function DjThumbnail({ slot }: { slot: Slot }) {
@@ -35,31 +56,51 @@ function DjThumbnail({ slot }: { slot: Slot }) {
   return url ? <img src={url} alt="" title={slot.label}/> : <span aria-hidden="true">▧</span>;
 }
 
-export function DjConsole({ fr, projectId, time, formatTime, events, disabled, onPad, onToggle, onDelete, onSeek, onResize, onPlaceImage, onEditEvent }: {
-  fr:boolean;projectId:string;time:number;formatTime:(time:number)=>string;
+export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, disabled, onPad, onToggle, onDelete, onSeek, onResize, onPlaceImage, onEditEvent }: {
+  fr:boolean;projectId:string;capsuleId:string;time:number;formatTime:(time:number)=>string;
   events:readonly DjEvent[];disabled:boolean;onPad:(kind:DjKind,source?:string,placement?:DjPlacement)=>void;
   onToggle:(id:string)=>void;onDelete:(id:string)=>void;onSeek:(time:number)=>void;onResize:(id:string,size:number)=>void;
   onPlaceImage:(asset:string,placement:DjPlacement,pad:string,save:(placement:DjPlacement)=>boolean)=>void;
   onEditEvent:(event:DjEvent,pad?:string,save?:(placement:DjPlacement)=>boolean)=>void;
 }) {
-  const key=`dom-soucy-dj-pads:${projectId}`;
-  const [slots,setSlots]=useState<Slot[]>([]);
+  const legacyKey=`dom-soucy-dj-pads:${projectId}`;
+  const bankKey=`dom-soucy-dj-bank:${projectId}`;
+  const setupKey=`dom-soucy-dj-setup:${projectId}:${capsuleId}`;
+  const [bank,setBank]=useState<Slot[]>([]);
+  const [setup,setSetup]=useState<Setup>(()=>loadSetup(setupKey,[]));
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState(false);
-  const [headline,setHeadline]=useState("");
-  const [off,setOff]=useState<number[]>([]);
+  const [openBank,setOpenBank]=useState<"images"|"visuals"|"sounds"|null>(null);
   const [hit,setHit]=useState<{pad:number;at:number}|null>(null);
-  useEffect(()=>{void Promise.resolve().then(()=>setSlots(savedSlots(key)))},[key]);
+  const sampleAudio=useRef<AudioContext|null>(null);
+  useEffect(()=>{
+    let cancelled=false;
+    void Promise.resolve().then(()=>{
+      if(cancelled)return;
+      const legacy=savedSlots(legacyKey);
+      const pool=[...savedSlots(bankKey)];
+      for(const item of legacy)if(!pool.some(slot=>slot.id===item.id))pool.push(item);
+      setBank(pool);
+      setSetup(loadSetup(setupKey,legacy));
+    });
+    return()=>{cancelled=true};
+  },[bankKey,legacyKey,setupKey]);
+  useEffect(()=>()=>{void sampleAudio.current?.close()},[]);
 
-  function saveSlot(id:string, patch:Partial<Slot>) {
-    const stored=savedSlots(key);
-    if(!stored.some(slot=>slot.id===id)){setError(true);return false}
-    const next=stored.map(item=>item.id===id?{...item,...patch}:item);
-    try{
-      localStorage.setItem(key,JSON.stringify(next));setSlots(next);setError(false);
-      return true;
-    }catch{setError(true);return false}
+  function saveSetup(next:Setup) {
+    try{localStorage.setItem(setupKey,JSON.stringify(next));setSetup(next);setError(false);return true}
+    catch{setError(true);return false}
   }
+
+  const slots=setup.images.map(id=>bank.find(slot=>slot.id===id));
+  const pads:Array<Array<DjKind|undefined>>=[
+    ["image","image","image"],[setup.visuals[0],setup.visuals[1],setup.visuals[2]],
+    [setup.sounds[0],setup.sounds[1],setup.sounds[2]],
+  ];
+  const saveSlot=(id:string,placement:DjPlacement)=>{
+    const current=loadSetup(setupKey,savedSlots(legacyKey));
+    return saveSetup({...current,placement:{...current.placement,[id]:placement}});
+  };
 
   return <section className="studio-dj" aria-label={fr?"Console DJ":"DJ console"}>
     <header className="studio-dj-header">
@@ -67,9 +108,9 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
     </header>
     <label className="analysis-secondary studio-dj-load">
       {loading?(fr?"Chargement…":"Loading…"):(fr?"Charger les images":"Load images")}
-      <input type="file" multiple accept="image/*" disabled={loading} aria-label={fr?"Charger jusqu’à trois images":"Load up to three images"}
+      <input type="file" multiple accept="image/*" disabled={loading} aria-label={fr?"Importer des images":"Import images"}
         onChange={async event=>{
-          const files=Array.from(event.currentTarget.files??[]).slice(0,3);
+          const files=Array.from(event.currentTarget.files??[]);
           event.currentTarget.value="";
           if(!files.length)return;
           setLoading(true);setError(false);
@@ -79,62 +120,87 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
               await saveDjImage(id,await prepareDjImage(file));
               return {id,label:file.name};
             }));
-            const existing=savedSlots(key);
-            const bank=existing.length+next.length<=3?[...existing,...next]:[...next,...existing.slice(next.length)].slice(0,3);
-            localStorage.setItem(key,JSON.stringify(bank));setSlots(bank);
+            const pool=[...savedSlots(bankKey),...savedSlots(legacyKey),...next]
+              .filter((slot,index,all)=>all.findIndex(item=>item.id===slot.id)===index);
+            localStorage.setItem(bankKey,JSON.stringify(pool));setBank(pool);
+            const current=loadSetup(setupKey,savedSlots(legacyKey));
+            saveSetup({...current,images:[...current.images,...next.map(slot=>slot.id)].slice(0,3)});
+            setOpenBank("images");
           }catch{setError(true)}
           finally{setLoading(false)}
         }}/>
     </label>
     {error&&<p role="alert">{fr?"Impossible de préparer ces images.":"Could not prepare these images."}</p>}
-    {!!slots.length&&<div className="studio-dj-pad-prep">
+    {!!slots.some(Boolean)&&<div className="studio-dj-pad-prep">
       <strong>{fr?"Placement des images":"Image placement"}</strong>
       {slots.map((slot,i)=>{
+        if(!slot)return null;
         const pad=`${label.image[fr?0:1]} 0${i+1}`;
         return <button className="analysis-secondary studio-dj-place" type="button" key={slot.id}
-          onClick={()=>onPlaceImage(slot.id,{imageSize:slot.size??DEFAULT_DJ_IMAGE_SIZE,...slot.placement},pad,
-            placement=>saveSlot(slot.id,{placement,size:placement.imageSize}))}>
+          onClick={()=>onPlaceImage(slot.id,{imageSize:DEFAULT_DJ_IMAGE_SIZE,...setup.placement[slot.id]},pad,
+            placement=>saveSlot(slot.id,placement))}>
           <span>{fr?"Préparer":"Set up"} · {pad}</span>
-          {slot.placement&&<small>{fr?"✓ Placement enregistré":"✓ Placement saved"}</small>}
+          {setup.placement[slot.id]&&<small>{fr?"✓ Placement enregistré":"✓ Placement saved"}</small>}
         </button>;
       })}
     </div>}
-    <details className="studio-dj-setup">
-      <summary>{fr?"Préparer les pads":"Prepare pads"}</summary>
-      <input type="text" maxLength={60} value={headline} onChange={e=>setHeadline(e.currentTarget.value)}
-        aria-label={fr?"Texte choc":"Headline text"} placeholder={fr?"Ton texte choc":"Your headline"}/>
-      <div>{pads.flat().map((kind,i)=><label key={i}>
-        <input type="checkbox" checked={!off.includes(i)} onChange={e=>setOff(e.currentTarget.checked?off.filter(n=>n!==i):[...off,i])}/>
-        {i<3?`${label.image[fr?0:1]} 0${i+1}`:label[kind][fr?0:1]}
-      </label>)}</div>
-    </details>
-    {pads.map((row,rowIndex)=><div className="studio-dj-row" key={rowIndex}>
-      <small>{(fr?["IMAGES","VISUELS","SONS"]:["IMAGES","VISUALS","SOUNDS"])[rowIndex]}</small>
+    {setup.visuals.includes("headline")&&<input className="studio-dj-headline" type="text" maxLength={60}
+      value={setup.headline} onChange={e=>saveSetup({...setup,headline:e.currentTarget.value})}
+      aria-label={fr?"Texte choc":"Headline text"} placeholder={fr?"Ton texte choc":"Your headline"}/>}
+    {pads.map((row,rowIndex)=>{
+      const section=(["images","visuals","sounds"] as const)[rowIndex];
+      const chosen=setup[section];
+      return <div className="studio-dj-row" key={rowIndex}>
+      <div className="studio-dj-row-label">
+        <small>{(fr?["IMAGES","VISUELS","SONS"]:["IMAGES","VISUALS","SOUNDS"])[rowIndex]}</small>
+        <button type="button" className="analysis-secondary" aria-expanded={openBank===section}
+          onClick={()=>setOpenBank(openBank===section?null:section)}>{fr?"Sélectionner":"Select"} · {chosen.length}/3</button>
+      </div>
       {row.map((kind,column)=>{
         const index=rowIndex*3+column, slot=slots[column];
-        const name=rowIndex===0?`${label.image[fr?0:1]} 0${column+1}`:label[kind][fr?0:1];
-        const source=kind==="image"?slot?.id:kind==="headline"?headline.trim():undefined;
-        const active=hit?.pad===index&&time>=hit.at&&time<hit.at+djDuration(kind);
+        const name=rowIndex===0?`${label.image[fr?0:1]} 0${column+1}`:kind?label[kind][fr?0:1]:(fr?"Libre":"Empty");
+        const source=kind==="image"?slot?.id:kind==="headline"?setup.headline.trim():undefined;
+        const active=hit?.pad===index&&time>=hit.at&&kind!==undefined&&time<hit.at+djDuration(kind);
         return <button type="button" className="studio-dj-pad" key={index} data-hit={active}
-          disabled={disabled||off.includes(index)||((kind==="image"||kind==="headline")&&!source)}
-          onClick={()=>{setHit({pad:index,at:time});onPad(kind,source,kind==="image"?{imageSize:slot?.size??DEFAULT_DJ_IMAGE_SIZE,...slot?.placement}:undefined)}}>
-          {rowIndex===0&&slot?<DjThumbnail key={slot.id} slot={slot}/>:<span aria-hidden="true">{glyphs[index]||"▧"}</span>}
+          disabled={disabled||!kind||((kind==="image"||kind==="headline")&&!source)}
+          onClick={()=>{if(!kind)return;setHit({pad:index,at:time});onPad(kind,source,slot&&kind==="image"?{imageSize:DEFAULT_DJ_IMAGE_SIZE,...setup.placement[slot.id]}:undefined)}}>
+          {rowIndex===0&&slot?<DjThumbnail key={slot.id} slot={slot}/>:<span aria-hidden="true">{rowIndex===0?"▧":rowIndex===1?"✦":"♪"}</span>}
           <b>{name}</b>
         </button>;
       })}
-    </div>)}
+      {openBank===section&&<div className="studio-dj-bank">
+        <p>{fr?"Choisis jusqu’à trois éléments.":"Choose up to three items."}</p>
+        {section==="images"&&bank.map(item=><button type="button" key={item.id} aria-pressed={setup.images.includes(item.id)}
+          disabled={setup.images.length>=3&&!setup.images.includes(item.id)}
+          onClick={()=>saveSetup({...setup,images:toggleChoice(setup.images,item.id)})}>
+          <DjThumbnail slot={item}/><span>{item.label}</span>
+        </button>)}
+        {section==="visuals"&&djVisuals.map(kind=><button type="button" key={kind} aria-pressed={setup.visuals.includes(kind)}
+          disabled={setup.visuals.length>=3&&!setup.visuals.includes(kind)}
+          onClick={()=>saveSetup({...setup,visuals:toggleChoice(setup.visuals,kind)})}>{label[kind][fr?0:1]}</button>)}
+        {section==="sounds"&&djSounds.map(kind=><div className="studio-dj-sound-option" key={kind}>
+          <button type="button" aria-pressed={setup.sounds.includes(kind)}
+            disabled={setup.sounds.length>=3&&!setup.sounds.includes(kind)}
+            onClick={()=>saveSetup({...setup,sounds:toggleChoice(setup.sounds,kind)})}>{label[kind][fr?0:1]}</button>
+          <button type="button" aria-label={fr?`Écouter ${label[kind][0]}`:`Preview ${label[kind][1]}`} onClick={()=>{
+            const audio=sampleAudio.current??=new AudioContext();
+            void audio.resume().then(()=>playDjSound(audio,audio.destination,kind)).catch(()=>{});
+          }}>▶</button>
+        </div>)}
+      </div>}
+    </div>})}
     <div className="studio-dj-events">
       {[...events].sort((a,b)=>a.at-b.at).map(event=>{
-        const index=slots.findIndex(slot=>slot.id===event.asset);
+        const index=slots.findIndex(slot=>slot?.id===event.asset);
         return <div className="studio-dj-event" key={event.id} data-enabled={event.enabled}>
         <button type="button" onClick={()=>onSeek(event.at)}>{formatTime(event.at)}</button>
         <button type="button" aria-pressed={event.enabled} onClick={()=>onToggle(event.id)}>
-          {event.kind==="image" ? slots.find(slot=>slot.id===event.asset)?.label??label.image[fr?0:1] : label[event.kind][fr?0:1]}
+          {event.kind==="image" ? bank.find(slot=>slot.id===event.asset)?.label??label.image[fr?0:1] : label[event.kind][fr?0:1]}
         </button>
         <button type="button" aria-label={fr?"Supprimer l’effet":"Delete effect"} onClick={()=>onDelete(event.id)}>×</button>
         {event.kind==="image"&&event.asset&&<button type="button" className="studio-dj-event-size"
           onClick={()=>onEditEvent(event,index<0?undefined:`${label.image[fr?0:1]} 0${index+1}`,
-            index<0?undefined:placement=>saveSlot(slots[index].id,{placement,size:placement.imageSize}))}>
+            index<0?undefined:placement=>saveSlot(event.asset!,placement))}>
           {fr?"Placer sur la vidéo":"Position on video"}
         </button>}
         {event.kind==="image"&&<label className="studio-dj-size studio-dj-event-size">

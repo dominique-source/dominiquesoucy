@@ -608,7 +608,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       </div>
       </div>
       {current&&<aside className="studio-dj-side">
-        <DjConsole key={project.id} fr={fr} projectId={project.id} time={previewElapsed}
+        <DjConsole key={`${project.id}:${current.id}`} fr={fr} projectId={project.id} capsuleId={current.id} time={previewElapsed}
           formatTime={clipTime} events={djEvents??[]} disabled={!!editingImage||!previewDuration||previewElapsed>=previewDuration||(djEvents?.length??0)>=80}
           onSeek={seekDj}
           onToggle={id=>update({djEvents:(djEvents??[]).map(event=>event.id===id?{...event,enabled:!event.enabled}:event)})}
