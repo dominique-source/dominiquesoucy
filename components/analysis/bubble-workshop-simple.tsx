@@ -213,7 +213,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       id:crypto.randomUUID(),title:(fr?"Capsule ":"Clip ")+String(capsules.length+1).padStart(2,"0"),
       start:0,end:0,format:project.format,style:"quote",caption:"",bubble:"",
       background:"original",keying:{...defaultChroma,enabled:false},
-      textPosition:"bottom",status:"draft",timingSource:"unmatched",
+      textPosition:"bottom",status:"draft",timingSource:"unmatched",origin:"manual",
     };
     onChange({capsules:[...capsules,c],selectedCapsuleId:c.id,stage:"editing"});
   }
@@ -410,12 +410,13 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       <strong>{fr?"1. CHOISIS TON EXTRAIT":"1. CHOOSE YOUR CLIP"}</strong>
       <div className="studio-bubble-strip-scroll">
         {capsules.map((c,i)=><button type="button" key={c.id}
+          data-origin={c.origin}
           className={c.id===current?.id?"active":""}
           aria-pressed={c.id===current?.id}
           onClick={()=>onChange({selectedCapsuleId:c.id})}>
           <span>{String(i+1).padStart(2,"0")}</span>
           <strong>{c.title}</strong>
-          <small>{reviewLabels[c.review??"pending"]}{!hasValidTiming(c,project.timeline.duration)&&
+          <small>{c.origin==="manual"?(fr?"Manuelle · ":"Manual · "):""}{reviewLabels[c.review??"pending"]}{!hasValidTiming(c,project.timeline.duration)&&
             (fr?" · Repères à vérifier":" · Check timing")}</small>
         </button>)}
       </div>

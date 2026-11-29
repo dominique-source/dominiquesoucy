@@ -686,3 +686,14 @@
   padding:0 .22rem; line-height:1rem;
 }
 .studio-dj-image-track button[data-enabled="false"] { opacity:.55; }
+
+.studio-bubble-strip-scroll button[data-origin="manual"] {
+  border-color:#5787b5;
+  background:#122538;
+}
+.studio-bubble-strip-scroll button[data-origin="manual"] > span,
+.studio-bubble-strip-scroll button[data-origin="manual"] > small { color:#9ed0ff; }
+.studio-bubble-strip-scroll button[data-origin="manual"].active {
+  border-color:#83bcff;
+  box-shadow:0 0 0 1px #83bcff,inset 0 0 18px #83bcff23;
+}

@@ -64,6 +64,7 @@ export const capsuleSchema=z.object({
   status:z.enum(["draft","rendered","failed"]).default("draft"),
   review:z.enum(["pending","approved","rejected"]).optional(),
   timingSource:z.enum(["automatic","manual","unmatched"]).optional(),
+  origin:z.literal("manual").optional(),
   cameraCuts:timelineSchema.shape.cuts.optional(),
   cameraEditSource:z.enum(["automatic","manual"]).optional(),
   djEvents:z.array(z.object({

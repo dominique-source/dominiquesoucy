@@ -1537,3 +1537,15 @@ a:hover {
   font: italic 900 clamp(16px, 3vw, 46px)/1.08 Impact, Arial, sans-serif;
   overflow-wrap: anywhere; text-transform: uppercase;
 }
+
+.studio-transcript-player.studio-transcript-cutter {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(12rem,.72fr);
+  gap:1rem; align-items:start; width:100%;
+}
+.studio-transcript-monitor { min-width:0; }
+.studio-transcript-cut,.studio-transcript-boundary { display:grid; gap:.45rem; }
+.studio-transcript-cut input[type="range"] { width:100%; accent-color:#83bcff; }
+.studio-transcript-jumps { display:flex; flex-wrap:wrap; gap:.4rem; }
+@media (max-width: 720px) {
+  .studio-transcript-player.studio-transcript-cutter { grid-template-columns:1fr; }
+}

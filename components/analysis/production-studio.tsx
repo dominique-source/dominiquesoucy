@@ -782,7 +782,20 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
               {open?(fr?"Fermer":"Close"):(fr?"Voir la vidéo":"Watch video")}
             </button>}
             {open&&previewVideo&&<TranscriptVideoPreview key={`${project.id}:${line.start}`} video={previewVideo} label={label} fr={fr}
-              start={line.start} end={line.start+20}/>}
+              start={line.start} end={line.start+20} canCreate={project.capsules.length<40}
+              onCreate={(start,end,title,sourceDuration)=>{
+                const current=latest.current;
+                if(current.capsules.length>=40||start<0||end<=start||end>sourceDuration||end-start>600)return false;
+                const id=crypto.randomUUID();
+                modify({timeline:{...current.timeline,duration:Math.max(current.timeline.duration,sourceDuration)},capsules:[...current.capsules,{
+                  id,title:title.trim()||(fr?"Capsule manuelle ":"Manual clip ")+String(current.capsules.length+1).padStart(2,"0"),
+                  start,end,format:current.format,style:"none",caption:"",bubble:"",
+                  background:"original",keying:{...defaultChroma,enabled:false},textPosition:"bottom",
+                  status:"draft",review:"pending",timingSource:"manual",origin:"manual",
+                }],selectedCapsuleId:id,stage:"editing"});
+                quickNavigate("editing");
+                return true;
+              }}/>}
           </div>;
         })}
       </div>}
