@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { capsuleEffectFrame, type CapsuleEffect } from "../lib/analysis/capsule-effects";
+import { automaticCapsuleEffects, capsuleEffectFrame, type CapsuleEffect } from "../lib/analysis/capsule-effects";
 
 const effect = (kind: CapsuleEffect["kind"], at: number, options?: Partial<CapsuleEffect>): CapsuleEffect =>
   ({ id: crypto.randomUUID(), kind, at, enabled: true, ...options });
@@ -27,4 +27,16 @@ test("manual text, contrast and freeze play only within their active windows", (
   assert.equal(capsuleEffectFrame(effects, 5.4).text, "Sport");
   assert.equal(capsuleEffectFrame(effects, 5.5).text, "Jeunes");
   assert.equal(capsuleEffectFrame(effects, 7).text, "");
+});
+
+test("automatic cuts are stable, local to the clip and individually reversible", () => {
+  const words = [{ word: "Fin.", start: 105.4 }];
+  const effects = automaticCapsuleEffects(101, 121, words, 1);
+  assert.equal(effects[0].at, 3.4);
+  assert.deepEqual(effects, automaticCapsuleEffects(101, 121, words, 1));
+  assert.ok(effects.length >= 5);
+  assert.ok(effects.every(item => item.at >= 0 && item.at < 20));
+  assert.ok(capsuleEffectFrame(effects, 3.5).zoom > 1);
+  assert.equal(capsuleEffectFrame(effects.map((item, i) => i === 0 ? { ...item, enabled: false } : item), 3.5).zoom, 1);
+  assert.deepEqual(automaticCapsuleEffects(0, 0, [], 0), []);
 });

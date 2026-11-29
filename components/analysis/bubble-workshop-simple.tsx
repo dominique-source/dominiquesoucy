@@ -5,7 +5,7 @@ import { reviewAfterTimingChange, type StudioProject } from "@/lib/analysis/proj
 import { defaultChroma } from "@/lib/analysis/chroma-key";
 import { createDraftsFromAnalysis } from "@/lib/analysis/capsule-drafts";
 import { buildHdRenderManifest, hdManifestFilename } from "@/lib/analysis/hd-render-manifest";
-import { capsuleEffectFrame, capsuleEffectKinds, type CapsuleEffect } from "@/lib/analysis/capsule-effects";
+import { automaticCapsuleEffects, capsuleEffectFrame, capsuleEffectKinds, type CapsuleEffect } from "@/lib/analysis/capsule-effects";
 import { ReelCoverEditor } from "./reel-cover-editor";
 import { ReelSignatureArt } from "@/lib/analysis/reel-signature-art";
 import { REEL_LOGO } from "@/lib/analysis/reel-signature";
@@ -118,6 +118,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const capsules=project.capsules;
   const current=capsules.find(c=>c.id===project.selectedCapsuleId)||capsules[0];
   const [effectKind,setEffectKind]=useState<CapsuleEffect["kind"]>("zoom-in");
+  const effectsList=useRef<HTMLDivElement>(null);
   const freezeCanvas=useRef<HTMLCanvasElement>(null);
   const freezeKey=useRef("");
   const [playTime,setPlayTime]=useState(0);
@@ -210,13 +211,27 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   }
 
   const selectedStyle=workshopStyle(current);
-  const effects=current?.effects??[];
+  const effectsFor=(capsule:Capsule)=>capsule.effects??automaticCapsuleEffects(
+    capsule.start,capsule.end,project.timedWords,project.timeline.offsets.audio,
+  );
+  const effects=current?effectsFor(current):[];
+  const orderedEffects=[...effects].sort((a,b)=>a.at-b.at);
   const framing=capsuleEffectFrame(effects,playTime-(current?.start??0));
   const format:Format=current?.format||project.format;
   const timeValid=!!current&&hasValidTiming(current,project.timeline.duration);
   const previewDuration=timeValid&&current&&mediaDuration>0
     ?Math.max(0,Math.min(current.end,mediaDuration)-current.start):0;
   const previewElapsed=current?Math.min(previewDuration,Math.max(0,playTime-current.start)):0;
+  const currentEffect=orderedEffects.findLast(effect=>effect.at<=previewElapsed);
+  const currentEffectId=currentEffect?.id;
+  useEffect(()=>{
+    const list=effectsList.current;
+    const row=list?.querySelector<HTMLElement>('[data-current="true"]');
+    if(!list||!row)return;
+    const outer=list.getBoundingClientRect(),inner=row.getBoundingClientRect();
+    if(inner.top<outer.top)list.scrollTop-=outer.top-inner.top;
+    else if(inner.bottom>outer.bottom)list.scrollTop+=inner.bottom-outer.bottom;
+  },[current?.id,currentEffectId]);
   const clipTime=(seconds:number)=>{
     const tenths=Math.round(seconds*10);
     return `${Math.floor(tenths/600)}:${(tenths%600/10).toFixed(1).padStart(4,"0")}`;
@@ -263,7 +278,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         ...capsule,
         style,
         keying:{...defaultChroma,enabled:false},background:"original",
-      },{transparentForeground:false,reporterPortrait:hasPortrait,editing:{motion:"calm",editorialCues:[],subtitleWords:[],effects:capsule.effects??[]}});
+      },{transparentForeground:false,reporterPortrait:hasPortrait,editing:{motion:"calm",editorialCues:[],subtitleWords:[],effects:effectsFor(capsule)}});
       if(reporter)manifest.portraitAsset=reporter.id+".png";
       const url=URL.createObjectURL(new Blob([JSON.stringify(manifest,null,2)],{type:"application/json"}));
       const link=document.createElement("a");link.href=url;link.download=hdManifestFilename(capsule);
@@ -293,7 +308,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       let graphic:ImageBitmap|undefined;
       try{
         if(style!=="none")graphic=await createImageBitmap(await createTransparentBubblePng({style,question:capsule.bubble,caption:style==="reel"?capsule.reelText??capsule.title:capsule.caption,journalistName:capsule.journalistName,journalistOutlet:capsule.journalistOutlet,questionAttribution:capsule.questionAttribution,portraitFile:style==="conversation"?await portraitFor(capsule):null}));
-        const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style,background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,effects:capsule.effects??[]},onProgress:progress=>setRendering({id:capsule.id,progress})});
+        const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style,background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,effects:effectsFor(capsule)},onProgress:progress=>setRendering({id:capsule.id,progress})});
         const filename=hdManifestFilename(capsule).replace(/\.json$/,".mp4");
         const result=URL.createObjectURL(blob);outputUrls.current.push(result);
         setOutputs(old=>({...old,[capsule.id]:{url:result,filename}}));
@@ -348,6 +363,52 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
     </div>}
 
     <div className="studio-bubble-lab-grid">
+        {current&&<section className="studio-effects-panel" aria-label={fr?"Effets de la capsule":"Clip effects"}>
+          <strong>{fr?"EFFETS DE LA CAPSULE":"CLIP EFFECTS"}</strong>
+          <details className="studio-effect-manual"><summary>{fr?"Ajout manuel":"Manual effects"}</summary>
+          <div className="studio-effects-bank">
+            <select aria-label={fr?"Banque d’effets":"Effect library"} value={effectKind}
+              onChange={e=>setEffectKind(e.currentTarget.value as CapsuleEffect["kind"])}>
+              {capsuleEffectKinds.map(kind=><option key={kind} value={kind}>{effectNames[kind][fr?0:1]}</option>)}
+            </select>
+            <button type="button" className="analysis-secondary" disabled={!timeValid||effects.length>=80}
+              onClick={()=>update({effects:[...effects,{id:crypto.randomUUID(),kind:effectKind,enabled:true,
+                at:Math.round(Math.min(previewElapsed,Math.max(0,current.end-current.start-.1))*10)/10}]})}>
+              {fr?"Ajouter à":"Add at"} {clipTime(previewElapsed)}
+            </button>
+          </div>
+          </details>
+          {!effects.length&&<p className="analysis-note">{fr?"Aucun effet sur cet extrait.":"No effects on this clip."}</p>}
+          <div ref={effectsList} className="studio-effects-list">{orderedEffects.map(effect=>{
+            const patch=(value:Partial<CapsuleEffect>)=>update({effects:effects.map(item=>item.id===effect.id?{...item,...value}:item)});
+            return <div className="studio-effect-row" key={effect.id}
+              data-current={currentEffect?.id===effect.id} data-enabled={effect.enabled}>
+              <button type="button" className="analysis-secondary" disabled={!previewDuration||effect.at>=previewDuration}
+                onClick={()=>{
+                  const player=videoRef.current;
+                  if(!player)return;
+                  player.pause();
+                  player.currentTime=current.start+effect.at;
+                  setPlayTime(player.currentTime);
+                }}>{clipTime(effect.at)}</button>
+              <button type="button" className="studio-effect-toggle" aria-pressed={effect.enabled}
+                onClick={()=>patch({enabled:!effect.enabled})}>{effectNames[effect.kind][fr?0:1]}</button>
+              <button type="button" className="analysis-secondary"
+                aria-label={fr?`Retirer ${effectNames[effect.kind][0]}`:`Remove ${effectNames[effect.kind][1]}`}
+                onClick={()=>update({effects:effects.filter(item=>item.id!==effect.id)})}>×</button>
+              {(effect.kind==="text"||effect.kind==="contrast")&&<input className="studio-effect-detail" type="text" maxLength={60}
+                aria-label={fr?"Texte de l’effet":"Effect text"} value={effect.text??""}
+                placeholder={fr?"Texte court":"Short text"} onChange={e=>patch({text:e.currentTarget.value})}/>}
+              {effect.kind==="contrast"&&<input className="studio-effect-detail" type="text" maxLength={60}
+                aria-label={fr?"Deuxième texte":"Second text"} value={effect.secondText??""}
+                placeholder={fr?"Deuxième idée":"Second idea"} onChange={e=>patch({secondText:e.currentTarget.value})}/>}
+              {effect.kind==="pan"&&<select className="studio-effect-detail" aria-label={fr?"Direction":"Direction"}
+                value={effect.direction??"left"} onChange={e=>patch({direction:e.currentTarget.value as "left"|"right"})}>
+                <option value="left">{fr?"Gauche":"Left"}</option><option value="right">{fr?"Droite":"Right"}</option>
+              </select>}
+            </div>;
+          })}</div>
+        </section>}
       <div className="studio-bubble-video-side">
         <strong>{fr?"2. APERÇU SUR TA VIDÉO":"2. PREVIEW ON YOUR VIDEO"}</strong>
         {mediaDuration>0&&<p className="analysis-note">{fr?"Vidéo source : ":"Source video: "}{Math.floor(mediaDuration/60)}:{String(Math.floor(mediaDuration%60)).padStart(2,"0")}{Math.abs(mediaDuration-project.timeline.duration)>2&&(fr?" · Durée différente du projet : vérifie le fichier source.":" · Project duration differs: check source file.")}</p>}
@@ -424,48 +485,6 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       </div>
 
       <div className="studio-bubble-choice-side">
-        {current&&<section className="studio-effects-panel" aria-label={fr?"Effets de la capsule":"Clip effects"}>
-          <strong>{fr?"EFFETS DE LA CAPSULE":"CLIP EFFECTS"}</strong>
-          <div className="studio-effects-bank">
-            <select aria-label={fr?"Banque d’effets":"Effect library"} value={effectKind}
-              onChange={e=>setEffectKind(e.currentTarget.value as CapsuleEffect["kind"])}>
-              {capsuleEffectKinds.map(kind=><option key={kind} value={kind}>{effectNames[kind][fr?0:1]}</option>)}
-            </select>
-            <button type="button" className="analysis-secondary" disabled={!timeValid||effects.length>=80}
-              onClick={()=>update({effects:[...effects,{id:crypto.randomUUID(),kind:effectKind,enabled:true,
-                at:Math.round(Math.min(previewElapsed,Math.max(0,current.end-current.start-.1))*10)/10}]})}>
-              {fr?"Ajouter à":"Add at"} {clipTime(previewElapsed)}
-            </button>
-          </div>
-          {[...effects].sort((a,b)=>a.at-b.at).map(effect=>{
-            const patch=(value:Partial<CapsuleEffect>)=>update({effects:effects.map(item=>item.id===effect.id?{...item,...value}:item)});
-            return <div className="studio-effect-row" key={effect.id}>
-              <button type="button" className="analysis-secondary" disabled={!previewDuration||effect.at>=previewDuration}
-                onClick={()=>{
-                  const player=videoRef.current;
-                  if(!player)return;
-                  player.pause();
-                  player.currentTime=current.start+effect.at;
-                  setPlayTime(player.currentTime);
-                }}>{clipTime(effect.at)}</button>
-              <label><input type="checkbox" checked={effect.enabled}
-                onChange={e=>patch({enabled:e.currentTarget.checked})}/> {effectNames[effect.kind][fr?0:1]}</label>
-              <button type="button" className="analysis-secondary"
-                aria-label={fr?`Retirer ${effectNames[effect.kind][0]}`:`Remove ${effectNames[effect.kind][1]}`}
-                onClick={()=>update({effects:effects.filter(item=>item.id!==effect.id)})}>×</button>
-              {(effect.kind==="text"||effect.kind==="contrast")&&<input className="studio-effect-detail" type="text" maxLength={60}
-                aria-label={fr?"Texte de l’effet":"Effect text"} value={effect.text??""}
-                placeholder={fr?"Texte court":"Short text"} onChange={e=>patch({text:e.currentTarget.value})}/>}
-              {effect.kind==="contrast"&&<input className="studio-effect-detail" type="text" maxLength={60}
-                aria-label={fr?"Deuxième texte":"Second text"} value={effect.secondText??""}
-                placeholder={fr?"Deuxième idée":"Second idea"} onChange={e=>patch({secondText:e.currentTarget.value})}/>}
-              {effect.kind==="pan"&&<select className="studio-effect-detail" aria-label={fr?"Direction":"Direction"}
-                value={effect.direction??"left"} onChange={e=>patch({direction:e.currentTarget.value as "left"|"right"})}>
-                <option value="left">{fr?"Gauche":"Left"}</option><option value="right">{fr?"Droite":"Right"}</option>
-              </select>}
-            </div>;
-          })}
-        </section>}
         <strong>{fr?"3. CHOISIS TA BULLE":"3. CHOOSE YOUR BUBBLE"}</strong>
         <div className="studio-bubble-gallery">
           {(selectedStyle==="rafale"?[...options,{style:"rafale" as const,number:"",fr:"RAFALE DE QUESTIONS",en:"QUESTION BURST"}]:options).map(item=><button type="button" key={item.style}

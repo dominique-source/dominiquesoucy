@@ -48,3 +48,31 @@ export function capsuleEffectFrame(effects: readonly CapsuleEffect[], time: numb
   }
   return { ...framingAt(time), text, freeze };
 }
+
+export function automaticCapsuleEffects(
+  start: number,
+  end: number,
+  words: readonly { word: string; start: number }[],
+  audioOffset: number,
+): CapsuleEffect[] {
+  const duration = end - start;
+  if (!Number.isFinite(duration) || duration < 2 || duration > 600) return [];
+  const cues = words.flatMap(word => {
+    const at = word.start - audioOffset - start;
+    return at > 0 && at < duration && /[.!?…]$/.test(word.word.trim()) ? [at] : [];
+  });
+  const effects: CapsuleEffect[] = [];
+  const add = (kind: CapsuleEffect["kind"], at: number) => {
+    const serial = (effects.length + 1).toString(16).padStart(12, "0");
+    effects.push({ id: `dea00000-0000-4000-8000-${serial}`, kind, enabled: true, at });
+  };
+  const spacing = Math.max(5.5, duration / 30);
+  for (let beat = Math.min(3, duration / 3); beat <= duration - 1; beat += spacing) {
+    const nearest = cues.reduce((best, cue) => Math.abs(cue - beat) < Math.abs(best - beat) ? cue : best, Infinity);
+    const at = Math.round((Math.abs(nearest - beat) <= .8 ? nearest : beat) * 10) / 10;
+    if (at >= duration - .6) break;
+    add(effects.length % 4 === 0 ? "zoom-in" : "zoom-in-slow", at);
+    if (at + 2.3 < duration - .35) add(effects.length % 4 === 1 ? "reset" : "zoom-out-slow", Math.round((at + 2.3) * 10) / 10);
+  }
+  return effects;
+}

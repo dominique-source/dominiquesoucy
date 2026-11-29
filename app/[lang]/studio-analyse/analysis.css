@@ -616,3 +616,36 @@
 .studio-reel-cover-frame { width: min(100%, 320px); aspect-ratio: 9/16; overflow: hidden; background: #0a0a0a; }
 .studio-reel-cover-frame.is-square { aspect-ratio: 1; }
 .studio-reel-cover-frame canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+@media (min-width: 921px) {
+  .studio-bubble-lab-grid:has(> .studio-effects-panel) {
+    grid-template-columns: minmax(155px, .62fr) minmax(0, 1.3fr) minmax(215px, .9fr);
+    gap: clamp(12px, 1.5vw, 22px);
+  }
+}
+.studio-effects-panel .studio-effect-row {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: .35rem;
+  gap: .35rem;
+}
+.studio-effects-panel .studio-effect-row[data-current="true"] {
+  border-color: #ccff00;
+  background: #ccff001c;
+  color: #ccff00;
+}
+.studio-effect-toggle {
+  text-align: start;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  padding: .35rem .1rem;
+}
+.studio-effect-row[data-enabled="false"] .studio-effect-toggle {
+  opacity: .65;
+  text-decoration: line-through;
+}
+.studio-effect-manual summary { cursor: pointer; margin-block-end: .4rem; }
+.studio-effects-list { display: grid; gap: .35rem; max-height: min(55vh, 400px); overflow: auto; }
