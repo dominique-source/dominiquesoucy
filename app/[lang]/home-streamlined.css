@@ -33,16 +33,20 @@
 .home-streamlined .cinematic-moments,.home-streamlined .cinematic-collage figcaption{z-index:3}
 @media(max-width:900px),(prefers-reduced-motion:reduce){.home-streamlined .hero-lime-brush{transform:none;transition:none}}
 
+html:has(.home-archive:target) {
+  scroll-padding-top: 0;
+}
+
 .home-archive {
-  --archive-header-offset: 78px;
+  position: relative;
+  z-index: 51;
   --archive-toolbar-height: 56px;
   background: #0a0a0a;
-  scroll-margin-top: var(--archive-header-offset);
 }
 
 .home-archive-toolbar {
   position: sticky;
-  top: var(--archive-header-offset);
+  top: 0;
   z-index: 5;
   display: flex;
   align-items: center;
@@ -75,14 +79,6 @@
 .home-archive-frame {
   display: block;
   width: 100%;
-  height: calc(100svh - var(--archive-header-offset) - var(--archive-toolbar-height));
+  height: calc(100dvh - var(--archive-toolbar-height));
   border: 0;
-}
-
-@media (max-width: 850px) {
-  .home-archive { --archive-header-offset: 76px; }
-}
-
-@media (max-width: 600px) {
-  .home-archive { --archive-header-offset: 68px; }
 }

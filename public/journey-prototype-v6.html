@@ -420,7 +420,7 @@ wallToggle.addEventListener('click', () => {
 });
 function syncFrameHeight() {
   if (!frame) return;
-  const height = mobile.matches ? Math.ceil(document.body.getBoundingClientRect().height) + 'px' : '100svh';
+  const height = mobile.matches ? Math.ceil(document.body.getBoundingClientRect().height) + 'px' : '';
   if (frame.style.height !== height) frame.style.height = height;
 }
 if (frame) {
@@ -532,13 +532,22 @@ document.querySelectorAll('.chapter .photos, #quartier-gallery .wallgrid').forEa
 });
 syncFrameHeight();
 if (frame) {
+  const archive = frame.closest('.home-archive');
+  const toolbar = archive?.querySelector('.home-archive-toolbar');
+  addEventListener('scroll', () => {
+    if (mobile.matches || !archive) return;
+    const bounds = archive.getBoundingClientRect();
+    if (bounds.top > 1 && bounds.top < parent.innerHeight && bounds.bottom > 0) {
+      parent.scrollBy({top: bounds.top, behavior: 'instant'});
+    }
+  }, {passive: true});
   document.querySelectorAll('a[href^="#c"], a[href="#ballers-only"]').forEach(link => {
     link.addEventListener('click', event => {
       if (!mobile.matches) return;
       event.preventDefault();
       const target = document.querySelector(link.hash);
       const top = target.getBoundingClientRect().top + frame.getBoundingClientRect().top;
-      const headerHeight = parent.document.querySelector('body > header')?.offsetHeight ?? 70;
+      const headerHeight = toolbar?.offsetHeight ?? 0;
       parent.scrollBy({top: top - headerHeight, behavior: 'instant'});
     });
   });
