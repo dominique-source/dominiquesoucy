@@ -1,6 +1,6 @@
 import React from "react";
 import { reelFontSize, reelHeadlineLayout as layout, reelSignatureLines, reelTextWidth } from "./reel-signature";
-import { reelStreetMarks, reelTapePath } from "./reel-street-marks";
+import { reelBrush, reelStreetMarks } from "./reel-street-marks";
 
 export function ReelSignatureArt({ text, logo }: { text: string; logo: string }) {
   const { title, subtitle } = reelSignatureLines(text);
@@ -14,7 +14,7 @@ export function ReelSignatureArt({ text, logo }: { text: string; logo: string })
         textLength={reelTextWidth(title, layout.titleWidth)} lengthAdjust="spacingAndGlyphs"
         stroke="#0a0a0a" strokeWidth={13} paintOrder="stroke">{title}</text>
       {!!subtitle && <>
-        <path d={reelTapePath} fill="#ccff00" stroke="#0a0a0a" strokeWidth={9}/>
+        {reelBrush.map(mark => <path key={mark.color} d={mark.path} fill={mark.color}/>)}
         <text x={layout.center} y={layout.subtitleBaseline} textAnchor="middle" fill="#0a0a0a"
           fontSize={reelFontSize(subtitle, layout.subtitleSize, layout.subtitleWidth)}
           textLength={reelTextWidth(subtitle, layout.subtitleWidth)} lengthAdjust="spacingAndGlyphs">{subtitle}</text>

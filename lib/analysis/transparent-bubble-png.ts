@@ -1,6 +1,6 @@
 "use client";
 import { REEL_LOGO, reelFontSize, reelHeadlineLayout as layout, reelSignatureLines, reelTextWidth } from "./reel-signature";
-import { reelStreetMarks, reelTapePath } from "./reel-street-marks";
+import { reelBrush, reelStreetMarks } from "./reel-street-marks";
 /** Transparent standalone graphics, rendered in local browser memory. */
 export type BubblePngInput={
  style:"conversation"|"quote"|"rafale"|"reel";question:string;caption:string;
@@ -99,8 +99,7 @@ export async function createTransparentBubblePng(v:BubblePngInput):Promise<Blob>
   c.save();c.translate(800,440);c.rotate(layout.rotation*Math.PI/180);c.translate(-800,-440);
   drawLine(title,layout.titleBaseline,layout.titleSize,layout.titleWidth,"#f4f4ef",true);
   if(subtitle){
-   const tape=new Path2D(reelTapePath);
-   c.fillStyle="#ccff00";c.fill(tape);c.strokeStyle="#0a0a0a";c.lineWidth=9;c.stroke(tape);
+   for(const mark of reelBrush){c.fillStyle=mark.color;c.fill(new Path2D(mark.path));}
    drawLine(subtitle,layout.subtitleBaseline,layout.subtitleSize,layout.subtitleWidth,"#0a0a0a");
   }
   c.restore();
