@@ -1,5 +1,6 @@
 "use client";
 import { REEL_LOGO, reelSignatureLines } from "./reel-signature";
+import { reelGrainPath, reelStreetMarks } from "./reel-street-marks";
 /** Transparent standalone graphics, rendered in local browser memory. */
 export type BubblePngInput={
  style:"conversation"|"quote"|"rafale"|"reel";question:string;caption:string;
@@ -88,14 +89,21 @@ export async function createTransparentBubblePng(v:BubblePngInput):Promise<Blob>
    c.font=font(size);c.fillStyle=color;c.textAlign="center";c.textBaseline="middle";
    c.fillText(value,x,y,maxWidth);
   };
-  c.save();c.translate(800,360);c.rotate(-Math.PI/30);
+  c.save();
+  c.fillStyle="#f4f4ef";c.globalAlpha=.55;c.fill(new Path2D(reelGrainPath));
+  for(const mark of reelStreetMarks){
+   const path=new Path2D(mark.path);
+   c.globalAlpha=mark.opacity;
+   if("width" in mark){
+    c.strokeStyle=mark.color;c.lineWidth=mark.width;c.lineCap="round";c.lineJoin="round";c.stroke(path);
+   }else{c.fillStyle=mark.color;c.fill(path);}
+  }
+  c.restore();
+  c.save();c.translate(800,339);c.rotate(-Math.PI/22.5);
   c.shadowColor="#0a0a0a";c.shadowBlur=18;
-  text(lead,0,middle?-80:0,1320,Math.min(345,2460/Math.max(6,lead.length)),"#f4f4ef");
+  text(lead,0,middle?-80:0,1320,Math.min(380,2770/Math.max(6,lead.length)),"#f4f4ef");
   if(middle)text(middle,0,115,1240,Math.min(160,1840/Math.max(6,middle.length)),"#f4f4ef");
   c.restore();
-  text("↗",115,255,150,125,"#ccff00");
-  c.fillStyle="#ccff00";c.beginPath();c.moveTo(72,541);c.lineTo(225,477);
-  c.lineTo(560,431);c.lineTo(455,465);c.lineTo(131,546);c.closePath();c.fill();
   if(ribbon){
    c.save();c.translate(800,575);c.rotate(-Math.PI/30);
    c.fillStyle="#ccff00";c.beginPath();c.moveTo(-740,-77);c.lineTo(-610,-85);c.lineTo(-492,-72);c.lineTo(-309,-90);
@@ -103,6 +111,12 @@ export async function createTransparentBubblePng(v:BubblePngInput):Promise<Blob>
    c.lineTo(727,-28);c.lineTo(745,13);c.lineTo(717,74);c.lineTo(568,67);c.lineTo(376,85);
    c.lineTo(174,75);c.lineTo(-45,88);c.lineTo(-260,75);c.lineTo(-467,88);c.lineTo(-758,79);
    c.lineTo(-731,20);c.closePath();c.fill();
+   c.save();c.clip();
+   for(let x=-735;x<740;x+=205){
+    c.fillStyle="#f4ff462d";c.beginPath();c.moveTo(x,-100);c.lineTo(x+52,-100);
+    c.lineTo(x+8,100);c.lineTo(x-13,100);c.closePath();c.fill();
+   }
+   c.restore();
    text(ribbon,0,0,1360,Math.min(147,2450/Math.max(12,ribbon.length)),"#0a0a0a");
    c.restore();
   }
