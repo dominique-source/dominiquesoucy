@@ -90,21 +90,26 @@ export async function createTransparentBubblePng(v:BubblePngInput):Promise<Blob>
   };
   c.save();c.translate(800,360);c.rotate(-Math.PI/30);
   c.shadowColor="#0a0a0a";c.shadowBlur=18;
-  text(lead,0,middle?-80:0,1320,Math.min(310,2200/Math.max(6,lead.length)),"#f4f4ef");
+  text(lead,0,middle?-80:0,1320,Math.min(345,2460/Math.max(6,lead.length)),"#f4f4ef");
   if(middle)text(middle,0,115,1240,Math.min(160,1840/Math.max(6,middle.length)),"#f4f4ef");
   c.restore();
   text("↗",115,255,150,125,"#ccff00");
+  c.fillStyle="#ccff00";c.beginPath();c.moveTo(72,541);c.lineTo(225,477);
+  c.lineTo(560,431);c.lineTo(455,465);c.lineTo(131,546);c.closePath();c.fill();
   if(ribbon){
    c.save();c.translate(800,575);c.rotate(-Math.PI/30);
-   c.fillStyle="#ccff00";c.beginPath();c.moveTo(-740,-81);c.lineTo(745,-90);
-   c.lineTo(715,72);c.lineTo(-758,87);c.closePath();c.fill();
+   c.fillStyle="#ccff00";c.beginPath();c.moveTo(-740,-77);c.lineTo(-610,-85);c.lineTo(-492,-72);c.lineTo(-309,-90);
+   c.lineTo(-130,-81);c.lineTo(52,-94);c.lineTo(222,-83);c.lineTo(472,-93);c.lineTo(745,-90);
+   c.lineTo(727,-28);c.lineTo(745,13);c.lineTo(717,74);c.lineTo(568,67);c.lineTo(376,85);
+   c.lineTo(174,75);c.lineTo(-45,88);c.lineTo(-260,75);c.lineTo(-467,88);c.lineTo(-758,79);
+   c.lineTo(-731,20);c.closePath();c.fill();
    text(ribbon,0,0,1360,Math.min(147,2450/Math.max(12,ribbon.length)),"#0a0a0a");
    c.restore();
   }
   const logo=new Image();
   logo.src=`/assets/studio/${REEL_LOGO}`;
   await logo.decode();
-  c.drawImage(logo,1040,675,432,432*logo.naturalHeight/logo.naturalWidth);
+  c.drawImage(logo,1008,632,512,512*logo.naturalHeight/logo.naturalWidth);
   return await new Promise<Blob>((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error("PNG_ENCODING_FAILED")),"image/png"));
  }
  // No full-canvas paint: the surroundings are truly transparent.

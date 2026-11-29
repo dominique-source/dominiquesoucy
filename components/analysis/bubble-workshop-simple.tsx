@@ -6,6 +6,7 @@ import { defaultChroma } from "@/lib/analysis/chroma-key";
 import { createDraftsFromAnalysis } from "@/lib/analysis/capsule-drafts";
 import { buildHdRenderManifest, hdManifestFilename } from "@/lib/analysis/hd-render-manifest";
 import { capsuleEffectFrame, capsuleEffectKinds, type CapsuleEffect } from "@/lib/analysis/capsule-effects";
+import { ReelCoverEditor } from "./reel-cover-editor";
 import { ReelSignatureArt } from "@/lib/analysis/reel-signature-art";
 import { REEL_LOGO } from "@/lib/analysis/reel-signature";
 import { renderLocalMp4 } from "./local-mp4";
@@ -496,6 +497,8 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             fr?"Écris la question qui apparaît dans la bulle…":"Type the question for this bubble…"}
           onChange={e=>update(selectedStyle==="reel"?{reelText:e.target.value}:selectedStyle==="quote"?{caption:e.target.value}:{bubble:e.target.value})}/>
       </label>}
+      {selectedStyle==="reel"&&<ReelCoverEditor key={current.id} fr={fr}
+        text={current.reelText??current.title} getVideo={()=>videoRef.current}/>}
       {selectedStyle==="conversation"&&<div className="studio-bubble-journalist-editor">
         <strong>{fr?"PHOTO ET IDENTIFICATION DU JOURNALISTE (FACULTATIF)":"JOURNALIST PHOTO AND DETAILS (OPTIONAL)"}</strong>
         <div className="studio-fictional-roster">
