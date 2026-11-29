@@ -159,7 +159,30 @@ html{scroll-behavior:smooth} .chapter{display:block;position:relative;padding:0;
 #c10 .copy .manifesto-cta:hover { background: #e0ff69; }
 #c10 .copy .manifesto-cta:focus-visible { outline: 2px solid #f4f4ef; outline-offset: 4px; }
 #c10 .copy .hint { display: block; }
-</style></head><body><header><b>DS <span class="lime">/</span> ARCHIVES</b><nav id="nav"></nav></header><div id="bar"></div><section id="intro"><div class="stage" id="stage"><div class="hero"><small>LES ARCHIVES / 01—13</small><h1>30 ANS<br><span class="lime">SUR LE TERRAIN.</span></h1><p>DÉFILER POUR EXPLORER ↓</p><a href="#c0">Entrer dans l’histoire</a></div></div></section><main id="main"></main><section class="wall"><small>ARCHIVES / EXPLORATION LIBRE</small><h2>Le mur des <span class="lime">souvenirs.</span></h2><button class="wall-toggle" type="button" aria-controls="wall" aria-expanded="false">Voir le mur des souvenirs</button><div class="wallgrid" id="wall"></div></section><footer><h2>Et ce n’est que <span class="lime">le début.</span></h2></footer><dialog id="modal"><button>Fermer ×</button><img id="large" alt="Archive agrandie"></dialog><script>const data=[
+.archive-return {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 10px;
+  border: 1px solid #cf0;
+  color: #cf0;
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+body > header { gap: 12px; }
+body > header nav { min-width: 0; }
+@media (max-width: 700px) {
+  body > header {
+    position: sticky;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding-block: 4px;
+  }
+  body > header nav { grid-column: 1 / -1; grid-row: 2; }
+  .archive-return { grid-column: 2; grid-row: 1; }
+}
+</style></head><body><header><b>DS <span class="lime">/</span> ARCHIVES</b><nav id="nav"></nav><a class="archive-return" href="/fr#top" target="_top"><span aria-hidden="true">↑&nbsp;</span><span>Retour au site</span></a></header><div id="bar"></div><section id="intro"><div class="stage" id="stage"><div class="hero"><small>LES ARCHIVES / 01—13</small><h1>30 ANS<br><span class="lime">SUR LE TERRAIN.</span></h1><p>DÉFILER POUR EXPLORER ↓</p><a href="#c0">Entrer dans l’histoire</a></div></div></section><main id="main"></main><section class="wall"><small>ARCHIVES / EXPLORATION LIBRE</small><h2>Le mur des <span class="lime">souvenirs.</span></h2><button class="wall-toggle" type="button" aria-controls="wall" aria-expanded="false">Voir le mur des souvenirs</button><div class="wallgrid" id="wall"></div></section><footer><h2>Et ce n’est que <span class="lime">le début.</span></h2></footer><dialog id="modal"><button>Fermer ×</button><img id="large" alt="Archive agrandie"></dialog><script>const data=[
   {
     "date": "Les origines",
     "title": "Le secondaire",
@@ -372,6 +395,9 @@ const labels = english
 if (english) {
   document.documentElement.lang = 'en';
   document.title = '30 Years on the Field';
+  const returnLink = document.querySelector('.archive-return');
+  returnLink.href = '/en#top';
+  returnLink.lastElementChild.textContent = 'Back to site';
   document.querySelector('.hero small').textContent = `THE ARCHIVES / 01—${data.length}`;
   document.querySelector('.hero h1').innerHTML = '30 YEARS<br><span class="lime">ON THE FIELD.</span>';
   document.querySelector('.hero p').textContent = labels.scroll + ' ↓';

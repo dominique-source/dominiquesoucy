@@ -51,7 +51,7 @@ export default async function Home({
           src={`/journey-prototype-v6.html?lang=${lang}`}
           title={lang === "fr" ? "30 ans sur le terrain" : "30 years on the field"}
           loading="lazy"
-          style={{ display: "block", width: "100%", height: "100svh", border: 0 }}
+          className="home-archive-frame"
         />
       </section>
     </div>

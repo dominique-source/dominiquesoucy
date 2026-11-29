@@ -17,27 +17,19 @@ export function Header({ lang }: { lang: Locale }) {
         <picture><source media="(max-width: 640px)" srcSet="/assets/logos/05_DS_MEDIA.png" /><img src="/assets/logos/01_DS_Dom_Soucy_Media.png" alt="Dom Soucy Média" style={{width:"clamp(100px, 15vw, 220px)",height:48,objectFit:"contain",objectPosition:"left center"}} /></picture>
       </Link>
       <div className="header-actions">
-        <Link className="studio-header-link" href={`/${lang}/studio-live`}>
-          <svg
-            viewBox="0 0 16 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            aria-hidden="true"
-          >
-            <rect x="5" y="1" width="6" height="11" rx="3" />
-            <path d="M2 8v2a6 6 0 0012 0V8M8 16v3M4 19h8" />
+        <nav className="public-header-nav" aria-label={lang === "fr" ? "Navigation publique" : "Public navigation"}>
+          <Link className="shop-header-link" href={`/${lang}/magasin`}>
+            {lang === "fr" ? "Magasin" : "Shop"}
+          </Link>
+          <LanguageToggle lang={lang} />
+        </nav>
+        <Link className="studio-header-link private-studio-link" href={`/${lang}/studio-live`} prefetch={false}>
+          <svg viewBox="0 0 16 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <rect x="2" y="8" width="12" height="10" rx="2" />
+            <path d="M5 8V5a3 3 0 016 0v3" />
           </svg>
-          <span>
-            {lang === "fr"
-              ? "CONFÉRENCE DE PRESSE LIVE"
-              : "LIVE PRESS CONFERENCE"}
-          </span>
+          <span>{lang === "fr" ? "Studio privé" : "Private studio"}</span>
         </Link>
-        <Link className="shop-header-link" href={`/${lang}/magasin`}>
-          {lang === "fr" ? "Magasin" : "Shop"}
-        </Link>
-        <LanguageToggle lang={lang} />
       </div>
     </header>
   );

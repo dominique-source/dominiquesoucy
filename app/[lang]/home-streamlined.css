@@ -32,3 +32,18 @@
 .home-streamlined .cinematic-portrait{z-index:2}
 .home-streamlined .cinematic-moments,.home-streamlined .cinematic-collage figcaption{z-index:3}
 @media(max-width:900px),(prefers-reduced-motion:reduce){.home-streamlined .hero-lime-brush{transform:none;transition:none}}
+
+.home-archive-frame {
+  display: block;
+  width: 100%;
+  height: calc(100svh - 78px);
+  border: 0;
+}
+
+@media (max-width: 850px) {
+  .home-archive-frame { height: calc(100svh - 76px); }
+}
+
+@media (max-width: 600px) {
+  .home-archive-frame { height: calc(100svh - 68px); }
+}
