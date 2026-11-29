@@ -1,5 +1,6 @@
 "use client";
 import { REEL_LOGO, reelSignatureLines } from "./reel-signature";
+import { reelPanelColors, reelStreetMarks } from "./reel-street-marks";
 /** Transparent standalone graphics, rendered in local browser memory. */
 export type BubblePngInput={
  style:"conversation"|"quote"|"rafale"|"reel";question:string;caption:string;
@@ -83,7 +84,14 @@ export async function createTransparentBubblePng(v:BubblePngInput):Promise<Blob>
  if(document.fonts?.ready)await document.fonts.ready;
  if(v.style==="reel"){
   const {lines,size}=reelSignatureLines(content);
-  glass(c,64,72,1472,666);
+  c.save();
+  rounded(c,64,72,1472,666,48);
+  c.shadowColor="#000a";c.shadowBlur=35;c.shadowOffsetY=12;
+  const fill=c.createLinearGradient(64,72,1536,738);
+  reelPanelColors.forEach((color,index)=>fill.addColorStop([0,.62,1][index],color));
+  c.fillStyle=fill;c.fill();c.shadowBlur=0;c.shadowOffsetY=0;
+  c.strokeStyle="#ccff00b8";c.lineWidth=3;c.stroke();
+  c.restore();
   c.save();
   c.font=`italic 900 ${size}px ${FONT}`;
   c.textAlign="center";c.textBaseline="middle";
@@ -92,6 +100,16 @@ export async function createTransparentBubblePng(v:BubblePngInput):Promise<Blob>
    c.fillStyle=index>=Math.ceil(lines.length/2)||lines.length===1?"#ccff00":"#f4f4ef";
    c.fillText(line,800,405+(index-(lines.length-1)/2)*spacing,1320);
   });
+  c.restore();
+  c.save();
+  for(const mark of reelStreetMarks){
+   const path=new Path2D(mark.path);
+   c.globalAlpha=mark.opacity;
+   if("width" in mark){
+    c.strokeStyle=mark.color;c.lineWidth=mark.width;
+    c.lineCap="round";c.lineJoin="round";c.stroke(path);
+   }else{c.fillStyle=mark.color;c.fill(path);}
+  }
   c.restore();
   const logo=new Image();
   logo.src=`/assets/studio/${REEL_LOGO}`;
