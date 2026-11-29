@@ -1549,3 +1549,13 @@ a:hover {
 @media (max-width: 720px) {
   .studio-transcript-player.studio-transcript-cutter { grid-template-columns:1fr; }
 }
+
+.studio-transcript-cut .studio-transcript-create-blue {
+  width:100%; min-height:58px; background:#83bcff; border-color:#83bcff;
+  color:#091727; font-weight:800; font-size:1rem; white-space:normal;
+}
+.studio-transcript-cut .studio-transcript-create-blue:focus-visible { outline:2px solid #d8ebff; outline-offset:3px; }
+.studio-transcript-cut .studio-transcript-preview-cut { border-color:#83bcff; color:#acd3ff; font-weight:750; }
+.studio-transcript-cut-status { color:#acd3ff; font-variant-numeric:tabular-nums; }
+.studio-transcript-boundary label { display:grid; gap:.35rem; }
+.studio-transcript-jumps .analysis-secondary { padding:.38rem .45rem; min-height:0; }
