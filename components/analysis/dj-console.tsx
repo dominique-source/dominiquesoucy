@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { saveDjImage, getDjImage, prepareDjImage } from "@/lib/analysis/dj-images";
-import { type DjEvent, type DjKind, DEFAULT_DJ_IMAGE_SIZE, djDuration } from "@/lib/analysis/dj-effects";
+import { type DjEvent, type DjKind, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE, djDuration } from "@/lib/analysis/dj-effects";
 
-type Slot = { id: string; label: string; size?: number };
+type Slot = { id: string; label: string; size?: number; placement?: DjPlacement };
 const pads = [
   ["image", "image", "image"],
   ["headline", "graffiti", "flash"],
@@ -12,7 +12,7 @@ const pads = [
 ] as const;
 const label: Record<DjKind, [string,string]> = {
   image:["Image","Image"],headline:["Texte choc","Headline"],graffiti:["Graffiti","Graffiti"],
-  flash:["Flash","Flash"],impact:["Impact","Impact"],woosh:["Woosh","Woosh"],piw:["Piw piw","Piw piw"],
+  flash:["Flash lime","Lime flash"],impact:["Impact","Impact"],woosh:["Woosh","Woosh"],piw:["Piw piw","Piw piw"],
 };
 const glyphs=["","","","T","✦","ϟ","✷","»","◉"];
 
@@ -35,10 +35,12 @@ function DjThumbnail({ slot }: { slot: Slot }) {
   return url ? <img src={url} alt="" title={slot.label}/> : <span aria-hidden="true">▧</span>;
 }
 
-export function DjConsole({ fr, projectId, time, formatTime, events, disabled, onPad, onToggle, onDelete, onSeek, onResize }: {
+export function DjConsole({ fr, projectId, time, formatTime, events, disabled, onPad, onToggle, onDelete, onSeek, onResize, onPlaceImage, onEditEvent }: {
   fr:boolean;projectId:string;time:number;formatTime:(time:number)=>string;
-  events:readonly DjEvent[];disabled:boolean;onPad:(kind:DjKind,source?:string,size?:number)=>void;
+  events:readonly DjEvent[];disabled:boolean;onPad:(kind:DjKind,source?:string,placement?:DjPlacement)=>void;
   onToggle:(id:string)=>void;onDelete:(id:string)=>void;onSeek:(time:number)=>void;onResize:(id:string,size:number)=>void;
+  onPlaceImage:(asset:string,placement:DjPlacement,save:(placement:DjPlacement)=>void)=>void;
+  onEditEvent:(event:DjEvent)=>void;
 }) {
   const key=`dom-soucy-dj-pads:${projectId}`;
   const [slots,setSlots]=useState<Slot[]>([]);
@@ -48,6 +50,11 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
   const [off,setOff]=useState<number[]>([]);
   const [hit,setHit]=useState<{pad:number;at:number}|null>(null);
   useEffect(()=>{void Promise.resolve().then(()=>setSlots(savedSlots(key)))},[key]);
+
+  function saveSlot(id:string, patch:Partial<Slot>) {
+    const next=savedSlots(key).map(item=>item.id===id?{...item,...patch}:item);
+    try{localStorage.setItem(key,JSON.stringify(next));setSlots(next)}catch{setError(true)}
+  }
 
   return <section className="studio-dj" aria-label={fr?"Console DJ":"DJ console"}>
     <header className="studio-dj-header">
@@ -79,16 +86,6 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
       <summary>{fr?"Préparer les pads":"Prepare pads"}</summary>
       <input type="text" maxLength={60} value={headline} onChange={e=>setHeadline(e.currentTarget.value)}
         aria-label={fr?"Texte choc":"Headline text"} placeholder={fr?"Ton texte choc":"Your headline"}/>
-      {slots.map((slot,i)=><label className="studio-dj-size" key={slot.id}>
-        <span>{fr?"Taille":"Size"} · {label.image[fr?0:1]} 0{i+1} <b>{slot.size??DEFAULT_DJ_IMAGE_SIZE}%</b></span>
-        <input type="range" min={15} max={100} step={1} value={slot.size??DEFAULT_DJ_IMAGE_SIZE}
-          onChange={event=>{
-            const size=Number(event.currentTarget.value);
-            const next=slots.map(item=>item.id===slot.id?{...item,size}:item);
-            setSlots(next);
-            try{localStorage.setItem(key,JSON.stringify(next))}catch{setError(true)}
-          }}/>
-      </label>)}
       <div>{pads.flat().map((kind,i)=><label key={i}>
         <input type="checkbox" checked={!off.includes(i)} onChange={e=>setOff(e.currentTarget.checked?off.filter(n=>n!==i):[...off,i])}/>
         {i<3?`${label.image[fr?0:1]} 0${i+1}`:label[kind][fr?0:1]}
@@ -103,12 +100,19 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
         const active=hit?.pad===index&&time>=hit.at&&time<hit.at+djDuration(kind);
         return <button type="button" className="studio-dj-pad" key={index} data-hit={active}
           disabled={disabled||off.includes(index)||((kind==="image"||kind==="headline")&&!source)}
-          onClick={()=>{setHit({pad:index,at:time});onPad(kind,source,kind==="image"?slot?.size??DEFAULT_DJ_IMAGE_SIZE:undefined)}}>
+          onClick={()=>{setHit({pad:index,at:time});onPad(kind,source,kind==="image"?{imageSize:slot?.size??DEFAULT_DJ_IMAGE_SIZE,...slot?.placement}:undefined)}}>
           {rowIndex===0&&slot?<DjThumbnail key={slot.id} slot={slot}/>:<span aria-hidden="true">{glyphs[index]||"▧"}</span>}
           <b>{name}</b>
         </button>;
       })}
     </div>)}
+    {!!slots.length&&<div className="studio-dj-place-options">
+      {slots.map((slot,i)=><button className="analysis-secondary studio-dj-place" type="button" key={slot.id}
+        onClick={()=>onPlaceImage(slot.id,{imageSize:slot.size??DEFAULT_DJ_IMAGE_SIZE,...slot.placement},
+          placement=>saveSlot(slot.id,{placement,size:placement.imageSize}))}>
+        {fr?"Placer":"Position"} · {label.image[fr?0:1]} 0{i+1}
+      </button>)}
+    </div>}
     <div className="studio-dj-events">
       {[...events].sort((a,b)=>a.at-b.at).map(event=><div className="studio-dj-event" key={event.id} data-enabled={event.enabled}>
         <button type="button" onClick={()=>onSeek(event.at)}>{formatTime(event.at)}</button>
@@ -116,6 +120,8 @@ export function DjConsole({ fr, projectId, time, formatTime, events, disabled, o
           {event.kind==="image" ? slots.find(slot=>slot.id===event.asset)?.label??label.image[fr?0:1] : label[event.kind][fr?0:1]}
         </button>
         <button type="button" aria-label={fr?"Supprimer l’effet":"Delete effect"} onClick={()=>onDelete(event.id)}>×</button>
+        {event.kind==="image"&&event.asset&&<button type="button" className="studio-dj-event-size"
+          onClick={()=>onEditEvent(event)}>{fr?"Placer sur la vidéo":"Position on video"}</button>}
         {event.kind==="image"&&<label className="studio-dj-size studio-dj-event-size">
           <span>{fr?"Taille de l’image":"Image size"} <b>{event.imageSize??DEFAULT_DJ_IMAGE_SIZE}%</b></span>
           <input type="range" min={15} max={100} step={1} value={event.imageSize??DEFAULT_DJ_IMAGE_SIZE}

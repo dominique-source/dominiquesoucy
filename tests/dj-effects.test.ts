@@ -33,3 +33,8 @@ test("DJ images keep their aspect ratio and leave the underlying video visible",
   assert.deepEqual(djImageRect(720,1280,1200,600,100),{x:0,y:460,width:720,height:360});
   assert.deepEqual(djImageRect(720,1280,720,1280,50),{x:180,y:320,width:360,height:640});
 });
+
+test("DJ placement is normalized and stays fully within the frame",()=>{
+  assert.deepEqual(djImageRect(720,1280,720,1280,50,1,0),{x:360,y:0,width:360,height:640});
+  assert.deepEqual(djImageRect(720,1280,720,1280,50,-1,2),{x:0,y:640,width:360,height:640});
+});

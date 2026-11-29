@@ -1,10 +1,11 @@
 export const djKinds = ["image", "headline", "graffiti", "flash", "impact", "woosh", "piw"] as const;
 export type DjKind = typeof djKinds[number];
-export type DjEvent = { id: string; at: number; kind: DjKind; enabled: boolean; asset?: string; text?: string; imageSize?: number };
+export type DjEvent = { id: string; at: number; kind: DjKind; enabled: boolean; asset?: string; text?: string; imageSize?: number; imageX?: number; imageY?: number };
+export type DjPlacement = Pick<DjEvent, "imageSize" | "imageX" | "imageY">;
 export const djSounds = ["impact", "woosh", "piw"] as const;
 export type DjSound = typeof djSounds[number];
 export const isDjSound = (kind: DjKind): kind is DjSound => (djSounds as readonly DjKind[]).includes(kind);
-export const djDuration = (kind: DjKind) => kind === "image" ? 1 : kind === "headline" ? 1.2 : kind === "graffiti" ? .7 : kind === "flash" ? .16 : .38;
+export const djDuration = (kind: DjKind) => kind === "image" ? 1 : kind === "headline" ? 1.2 : kind === "graffiti" ? .7 : kind === "flash" ? .12 : .38;
 
 export function activeDjVisual(events: readonly DjEvent[], time: number) {
   return events.reduce<DjEvent | undefined>((active, event) =>
@@ -19,10 +20,10 @@ export function crossedDjSounds(events: readonly DjEvent[], previous: number, ti
 
 export const DEFAULT_DJ_IMAGE_SIZE = 55;
 
-export function djImageRect(width: number, height: number, imageWidth: number, imageHeight: number, size = DEFAULT_DJ_IMAGE_SIZE) {
+export function djImageRect(width: number, height: number, imageWidth: number, imageHeight: number, size = DEFAULT_DJ_IMAGE_SIZE, x = .5, y = .5) {
   const scale = Math.min(width / imageWidth, height / imageHeight) * Math.min(100, Math.max(15, size)) / 100;
   const w = imageWidth * scale, h = imageHeight * scale;
-  return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
+  return { x: (width - w) * Math.min(1, Math.max(0, x)), y: (height - h) * Math.min(1, Math.max(0, y)), width: w, height: h };
 }
 
 export function drawDjVisual(ctx: CanvasRenderingContext2D, width: number, height: number,
@@ -30,7 +31,7 @@ export function drawDjVisual(ctx: CanvasRenderingContext2D, width: number, heigh
   if (!event) return;
   ctx.save();
   if (event.kind === "image" && image) {
-    const rect = djImageRect(width, height, image.width, image.height, event.imageSize);
+    const rect = djImageRect(width, height, image.width, image.height, event.imageSize, event.imageX, event.imageY);
     ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height);
   } else if (event.kind === "headline" && event.text) {
     ctx.translate(width*.5,height*.46);
@@ -45,7 +46,7 @@ export function drawDjVisual(ctx: CanvasRenderingContext2D, width: number, heigh
     ctx.strokeStyle="#ccff00";ctx.lineWidth=15;ctx.lineCap="round";ctx.lineJoin="round";
     ctx.stroke(new Path2D("M145 610 Q237 696 388 615 Q440 581 484 525 M410 540 L493 516 L471 598 M801 355 L864 420 M866 347 L795 418"));
   } else if (event.kind === "flash") {
-    ctx.fillStyle="#f4f4ef55";ctx.fillRect(0,0,width,height);
+    ctx.fillStyle="#ccff0099";ctx.fillRect(0,0,width,height);
   }
   ctx.restore();
 }

@@ -11,7 +11,7 @@ import { ReelSignatureArt } from "@/lib/analysis/reel-signature-art";
 import { REEL_LOGO } from "@/lib/analysis/reel-signature";
 import { DjConsole } from "./dj-console";
 import { DjOverlay } from "./dj-overlay";
-import { activeDjVisual, crossedDjSounds, isDjSound, playDjSound, type DjEvent } from "@/lib/analysis/dj-effects";
+import { activeDjVisual, crossedDjSounds, isDjSound, playDjSound, type DjEvent, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE } from "@/lib/analysis/dj-effects";
 import { getDjImage } from "@/lib/analysis/dj-images";
 import { renderLocalMp4 } from "./local-mp4";
 import { createTransparentBubblePng,downloadBubblePng } from "@/lib/analysis/transparent-bubble-png";
@@ -126,6 +126,9 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const freezeCanvas=useRef<HTMLCanvasElement>(null);
   const freezeKey=useRef("");
   const [playTime,setPlayTime]=useState(0);
+  const [imageEditor,setImageEditor]=useState<{
+    clipId:string;asset:string;placement:DjPlacement;eventId?:string;saveSlot?:(placement:DjPlacement)=>void;
+  }|null>(null);
   const djAudio=useRef<AudioContext|null>(null);
   const djPrevious=useRef(-.001);
   const djPlayed=useRef(new Set<string>());
@@ -231,7 +234,10 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
     ?Math.max(0,Math.min(current.end,mediaDuration)-current.start):0;
   const previewElapsed=current?Math.min(previewDuration,Math.max(0,playTime-current.start)):0;
   const djEvents=current?.djEvents;
-  const djVisual=activeDjVisual(djEvents??[],previewElapsed);
+  const editingImage=imageEditor?.clipId===current?.id?imageEditor:null;
+  const djVisual:DjEvent|undefined=editingImage?{
+    id:editingImage.asset,kind:"image",at:0,enabled:true,asset:editingImage.asset,...editingImage.placement,
+  }:activeDjVisual(djEvents??[],previewElapsed);
   const currentStart=current?.start??0;
   useEffect(()=>{
     if(!previewPlaying)return;
@@ -521,10 +527,27 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
               portraitUrl={builtinReporter(current)?reporterUrl(builtinReporter(current)!.id):journalistPhotoUrl}/>
           </button>}
           {selectedStyle!=="reel"&&<div className="studio-bubble-video-bottom" aria-hidden="true"><b> / </b> DOMINIQUE SOUCY</div>}
-          <DjOverlay event={djVisual} format={format}/>
+          <DjOverlay event={djVisual} format={format} fr={fr}
+            onAdjust={editingImage?placement=>setImageEditor({...editingImage,placement}):undefined}/>
         </div>
+        {editingImage&&<div className="studio-dj-placement-tools">
+          <p>{fr?"Glisse l’image pour la placer. Tire le coin bleu pour changer sa taille.":"Drag the image to position it. Pull the blue corner to resize."}</p>
+          <label>{fr?"Taille":"Size"} · {editingImage.placement.imageSize??DEFAULT_DJ_IMAGE_SIZE}%
+            <input type="range" min={15} max={100} step={1} value={editingImage.placement.imageSize??DEFAULT_DJ_IMAGE_SIZE}
+              onChange={e=>setImageEditor({...editingImage,placement:{...editingImage.placement,imageSize:Number(e.currentTarget.value)}})}/>
+          </label>
+          <button type="button" className="analysis-primary" onClick={()=>{
+            if(editingImage.eventId)update({djEvents:(djEvents??[]).map(event=>
+              event.id===editingImage.eventId?{...event,...editingImage.placement}:event)});
+            else editingImage.saveSlot?.(editingImage.placement);
+            setImageEditor(null);
+          }}>{fr?"Enregistrer le placement":"Save placement"}</button>
+          <button type="button" className="analysis-secondary" onClick={()=>setImageEditor(null)}>
+            {fr?"Annuler":"Cancel"}
+          </button>
+        </div>}
         {previewUrl&&current&&<div className="studio-transcript-controls">
-          <button type="button" className="analysis-secondary" disabled={!previewDuration} onClick={()=>{
+          <button type="button" className="analysis-secondary" disabled={!previewDuration||!!editingImage} onClick={()=>{
             const player=videoRef.current;
             if(!player)return;
             if(!player.paused){player.pause();return}
@@ -579,18 +602,33 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       </div>
       {current&&<aside className="studio-dj-side">
         <DjConsole key={project.id} fr={fr} projectId={project.id} time={previewElapsed}
-          formatTime={clipTime} events={djEvents??[]} disabled={!previewDuration||previewElapsed>=previewDuration||(djEvents?.length??0)>=80}
+          formatTime={clipTime} events={djEvents??[]} disabled={!!editingImage||!previewDuration||previewElapsed>=previewDuration||(djEvents?.length??0)>=80}
           onSeek={seekDj}
           onToggle={id=>update({djEvents:(djEvents??[]).map(event=>event.id===id?{...event,enabled:!event.enabled}:event)})}
           onDelete={id=>update({djEvents:(djEvents??[]).filter(event=>event.id!==id)})}
           onResize={(id,imageSize)=>update({djEvents:(djEvents??[]).map(event=>event.id===id?{...event,imageSize}:event)})}
-          onPad={(kind,source,imageSize)=>{
+          onPlaceImage={(asset,placement,saveSlot)=>{
+            const player=videoRef.current;
+            if(!player){setInfo(fr?"Charge la vidéo pour placer l’image.":"Load the video to position the image.");return}
+            player.pause();
+            player.scrollIntoView({block:"nearest"});
+            setImageEditor({clipId:current.id,asset,placement,saveSlot});
+          }}
+          onEditEvent={event=>{
+            if(!event.asset||!videoRef.current)return;
+            seekDj(event.at);
+            videoRef.current.scrollIntoView({block:"nearest"});
+            setImageEditor({clipId:current.id,asset:event.asset,eventId:event.id,placement:{
+              imageSize:event.imageSize,imageX:event.imageX,imageY:event.imageY,
+            }});
+          }}
+          onPad={(kind,source,placement)=>{
             const player=videoRef.current;
             if(!player||player.seeking)return;
             const elapsed=Math.max(0,player.currentTime-current.start);
             if(elapsed>=previewDuration)return;
             const event:DjEvent={id:crypto.randomUUID(),kind,at:Math.floor(elapsed*1000)/1000,enabled:true,
-              ...(kind==="image"?{asset:source,imageSize}:kind==="headline"?{text:source}:{})};
+              ...(kind==="image"?{asset:source,...placement}:kind==="headline"?{text:source}:{})};
             if(isDjSound(kind)){
               const sound=kind;
               const audio=djAudio.current??=new AudioContext();
