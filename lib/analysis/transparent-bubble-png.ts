@@ -1,6 +1,6 @@
 "use client";
-import { REEL_LOGO, reelSignatureLines } from "./reel-signature";
-import { reelPanelColors, reelStreetMarks } from "./reel-street-marks";
+import { REEL_LOGO, reelFontSize, reelHeadlineLayout as layout, reelSignatureLines, reelTextWidth } from "./reel-signature";
+import { reelStreetMarks, reelTapePath } from "./reel-street-marks";
 /** Transparent standalone graphics, rendered in local browser memory. */
 export type BubblePngInput={
  style:"conversation"|"quote"|"rafale"|"reel";question:string;caption:string;
@@ -83,28 +83,30 @@ export async function createTransparentBubblePng(v:BubblePngInput):Promise<Blob>
  const c=canvas.getContext("2d");if(!c)throw Error("CANVAS_UNAVAILABLE");
  if(document.fonts?.ready)await document.fonts.ready;
  if(v.style==="reel"){
-  const {lines,size}=reelSignatureLines(content);
-  c.save();
-  rounded(c,64,72,1472,666,48);
-  c.shadowColor="#000a";c.shadowBlur=35;c.shadowOffsetY=12;
-  const fill=c.createLinearGradient(64,72,1536,738);
-  reelPanelColors.forEach((color,index)=>fill.addColorStop([0,.62,1][index],color));
-  c.fillStyle=fill;c.fill();c.shadowBlur=0;c.shadowOffsetY=0;
-  c.strokeStyle="#ccff00b8";c.lineWidth=3;c.stroke();
-  c.restore();
-  c.save();
-  c.font=`italic 900 ${size}px ${FONT}`;
-  c.textAlign="center";c.textBaseline="middle";
-  const spacing=size*1.04;
-  lines.forEach((line,index)=>{
-   c.fillStyle=index>=Math.ceil(lines.length/2)||lines.length===1?"#ccff00":"#f4f4ef";
-   c.fillText(line,800,405+(index-(lines.length-1)/2)*spacing,1320);
-  });
+  const {title,subtitle}=reelSignatureLines(content);
+  const displayFont=getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim()||
+   (document.body ? getComputedStyle(document.body).getPropertyValue("--font-display").trim() : "");
+  const drawLine=(line:string,y:number,maxSize:number,maxWidth:number,fill:string,outline=false)=>{
+   c.save();
+   c.font=`italic 900 ${reelFontSize(line,maxSize,maxWidth)}px ${displayFont?`${displayFont},`:""} ${FONT}`;
+   const width=c.measureText(line).width;
+   c.translate(layout.center,y);
+   if(width>0)c.scale(reelTextWidth(line,maxWidth)/width,1);
+   c.textAlign="center";c.textBaseline="alphabetic";
+   if(outline){c.strokeStyle="#0a0a0a";c.lineWidth=13;c.lineJoin="round";c.strokeText(line,0,0);}
+   c.fillStyle=fill;c.fillText(line,0,0);c.restore();
+  };
+  c.save();c.translate(800,440);c.rotate(layout.rotation*Math.PI/180);c.translate(-800,-440);
+  drawLine(title,layout.titleBaseline,layout.titleSize,layout.titleWidth,"#f4f4ef",true);
+  if(subtitle){
+   const tape=new Path2D(reelTapePath);
+   c.fillStyle="#ccff00";c.fill(tape);c.strokeStyle="#0a0a0a";c.lineWidth=9;c.stroke(tape);
+   drawLine(subtitle,layout.subtitleBaseline,layout.subtitleSize,layout.subtitleWidth,"#0a0a0a");
+  }
   c.restore();
   c.save();
   for(const mark of reelStreetMarks){
    const path=new Path2D(mark.path);
-   c.globalAlpha=mark.opacity;
    if("width" in mark){
     c.strokeStyle=mark.color;c.lineWidth=mark.width;
     c.lineCap="round";c.lineJoin="round";c.stroke(path);
@@ -114,7 +116,10 @@ export async function createTransparentBubblePng(v:BubblePngInput):Promise<Blob>
   const logo=new Image();
   logo.src=`/assets/studio/${REEL_LOGO}`;
   await logo.decode();
-  c.drawImage(logo,1088,700,384,384*logo.naturalHeight/logo.naturalWidth);
+  const {x,y,width,height}=layout.logo;
+  const scale=Math.min(width/logo.naturalWidth,height/logo.naturalHeight);
+  const w=logo.naturalWidth*scale,h=logo.naturalHeight*scale;
+  c.drawImage(logo,x+(width-w)/2,y+(height-h)/2,w,h);
   return await new Promise<Blob>((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error("PNG_ENCODING_FAILED")),"image/png"));
  }
  // No full-canvas paint: the surroundings are truly transparent.

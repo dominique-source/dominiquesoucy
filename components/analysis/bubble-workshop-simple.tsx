@@ -495,7 +495,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
               <BubbleVisual fr={fr} style={item.style}
                 question={item.style==="rafale"?(fr?"Pourquoi maintenant?\nQu'est-ce qui doit changer?\nEt après?":"Why now?\nWhat needs to change?\nWhat comes next?"):
                   (fr?"Pourquoi remettre le sport en question?":"Why rethink sport?")}
-                caption={item.style==="reel"?(fr?"Le jeune doit rester au centre du processus.":"Young people belong at the center of coaching."):(fr?"Il faut commencer par la base.":"We have to start with the basics.")} mini/>
+                caption={item.style==="reel"?(fr?"D1 à D4\nOn classe qui ?":"D1 to D4\nWho are we ranking?"):(fr?"Il faut commencer par la base.":"We have to start with the basics.")} mini/>
             </div>
             <span><b>{item.number}</b> {fr?item.fr:item.en}</span>
             {current&&selectedStyle===item.style&&<small>✓ {fr?"CHOISIE":"SELECTED"}</small>}
@@ -511,7 +511,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         fr?"LA QUESTION AFFICHÉE":"DISPLAYED QUESTION"}
         <textarea ref={editorRef} rows={selectedStyle==="rafale"?4:2} maxLength={selectedStyle==="rafale"?300:selectedStyle==="reel"?120:180}
           value={selectedStyle==="reel"?current.reelText??current.title:selectedStyle==="quote"?current.caption:current.bubble}
-          placeholder={selectedStyle==="reel"?(fr?"Ex. On coach des jeunes":"E.g. We coach young people"):selectedStyle==="quote"?(fr?"Choisis la phrase à mettre en valeur…":"Choose the quote…"):
+          placeholder={selectedStyle==="reel"?(fr?"Ex. D1 à D4\nOn classe qui ?":"E.g. D1 to D4\nWho are we ranking?"):selectedStyle==="quote"?(fr?"Choisis la phrase à mettre en valeur…":"Choose the quote…"):
             fr?"Écris la question qui apparaît dans la bulle…":"Type the question for this bubble…"}
           onChange={e=>update(selectedStyle==="reel"?{reelText:e.target.value}:selectedStyle==="quote"?{caption:e.target.value}:{bubble:e.target.value})}/>
       </label>}
