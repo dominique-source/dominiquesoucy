@@ -65,6 +65,13 @@ export function voiceCommand(text: string): Command | undefined {
   // Exact complete utterances: discussing a phrase must not activate it.
   const commands: Record<string, Command> = {
     "maintenant on passe aux questions": "open",
+    "poser des questions": "open",
+    "est ce qu il y a des questions": "open",
+    "y a t il des questions": "open",
+    "des questions": "open",
+    "questions": "open",
+    "any questions": "open",
+    "ask questions": "open",
     "reprenons les questions": "open",
     "let s open the questions": "open",
     "resume questions": "open",

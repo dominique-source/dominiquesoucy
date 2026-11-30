@@ -33,6 +33,11 @@ test("free reflection never authorizes questions; silence is latched until expli
 test("French and English commands require an exact normalized utterance", () => {
   for (const [text, command] of [
     ["Maintenant, on passe aux questions.", "open"],
+    ["Est-ce qu’il y a des questions ?", "open"],
+    ["Des questions ?", "open"],
+    ["Questions ?", "open"],
+    ["Poser des questions.", "open"],
+    ["Any questions?", "open"],
     ["Attends, j’ai pas fini.", "silence"],
     ["Laisse-moi terminer.", "silence"],
     ["Silence, les journalistes.", "silence"],

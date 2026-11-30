@@ -62,6 +62,8 @@ export function StudioDashboard({
   const [episodeMode, setEpisodeMode] = useState(false);
   const episodeRef = useRef(false);
   const [liveView, setLiveView] = useState(false);
+  const [showControls, setShowControls] = useState(false);
+  const guidedSession = useRef(false);
   const activeRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -408,7 +410,11 @@ export function StudioDashboard({
       return;
     }
     if (!activeRef.current) return;
-    if (episodeRef.current && c === "open" && activeRef.current) {
+    if (c === "open" && (
+      (!demoRef.current && connectionRef.current !== "connected") ||
+      modeRef.current === "questions" || modeRef.current === "speaking"
+    )) return;
+    if (episodeRef.current && c === "open") {
       scheduleEpisodeQuestion();
       return;
     }
@@ -433,12 +439,12 @@ export function StudioDashboard({
   }
   function receive(speaker: "Dominique" | "journalist", text: string) {
     if (!activeRef.current || modeRef.current === "paused") return;
-    const isEpisodeFin = speaker === "Dominique" && episodeRef.current && completedEpisodeTurn(text);
+    const isHandoff = speaker === "Dominique" && (episodeRef.current || guidedSession.current) && modeRef.current === "questions" && !busyRef.current && completedEpisodeTurn(text);
     const c = speaker === "Dominique" ? voiceCommand(text) : undefined;
     // FIN is a control cue, not part of the published interview.
-    const cleanText = (isEpisodeFin||c) ? "" : text;
-    if(isEpisodeFin||c){
-      if(isEpisodeFin)command("next");
+    const cleanText = (isHandoff||c) ? "" : text;
+    if(isHandoff||c){
+      if(isHandoff)command("next");
       else if(c)command(c);
       return;
     }
@@ -450,7 +456,7 @@ export function StudioDashboard({
     );
   }
   function afterUtterance() {
-    if (episodeRef.current) return; // Only FIN authorizes the next question.
+    if (episodeRef.current || guidedSession.current) return; // Wait for an explicit handoff.
     if (!activeRef.current || !canAsk(modeRef.current, busyRef.current)) return;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => ask(), delayRef.current);
@@ -497,8 +503,9 @@ export function StudioDashboard({
             ),
     );
   }
-  async function startSession(now: number) {
-    if (activeRef.current || testingRef.current || !consent) return;
+  async function startSession(now: number, guided = false) {
+    if (activeRef.current || testingRef.current || (!guided && !consent)) return;
+    guidedSession.current = guided;
     setError("");
     silence();
     stopMedia();
@@ -524,7 +531,7 @@ export function StudioDashboard({
     }
     try {
       const s = await microphone(input);
-      if (!activeRef.current) {
+      if (!activeRef.current || started.current !== now) {
         s.getTracks().forEach((x) => x.stop());
         return;
       }
@@ -534,6 +541,10 @@ export function StudioDashboard({
         const recorder=new PressRecorder(s);
         recorder.onError=code=>setRecordingError(code);
         await recorder.start();
+        if (streamRef.current !== s) {
+          await recorder.stop();
+          return;
+        }
         recorderRef.current=recorder;setRecordingActive(true);
       }catch{
         setRecordingError(t("Enregistrement local non disponible : lance un enregistrement OBS séparé.",
@@ -541,6 +552,7 @@ export function StudioDashboard({
         setRecordingActive(false);
       }
       await listDevices();
+      if (streamRef.current !== s) return;
       const call = new RealtimeStudio({
         transcript: receive,
         utterance: afterUtterance,
@@ -568,6 +580,7 @@ export function StudioDashboard({
       engine.current = call;
       await call.connect(s, lang, output);
     } catch (e) {
+      if (!activeRef.current || started.current !== now) return;
       finish();
       mediaError(e);
     }
@@ -684,8 +697,28 @@ export function StudioDashboard({
   function summary() {
     return `${t("BILAN LOCAL — extraits non interprétés, pas une synthèse IA", "LOCAL REVIEW — uninterpreted excerpts, not an AI summary")}\n${Math.floor(seconds / 60)} min ${seconds % 60}s · ${entriesRef.current.filter((e) => e.speaker !== "Dominique").length} ${t("questions/interventions", "questions/interventions")}\n\n${exportText(entriesRef.current)}\n\n${t("Notes éditoriales privées", "Private editorial notes")}: ${note}`;
   }
+  const ready = demo || connection === "connected";
+  const awaitingAnswer = mode === "questions" || mode === "speaking";
   return (
-    <section className={`studio-dashboard${active && liveView ? " is-live" : ""}`}>
+    <section className={`studio-dashboard${active && liveView ? " is-live" : showControls ? "" : " is-simple"}`}>
+      {!active && (
+        <section className="studio-simple-start">
+          <h1>{t("Conférence de presse", "Press conference")}</h1>
+          <p id="studio-start-disclosure">
+            {demo
+              ? t("Mode démo. Les questions sont prédéfinies et le micro reste coupé.", "Demo mode. Questions are preset and the microphone stays off.")
+              : t("En lançant, tu autorises l’envoi de ton audio à OpenAI pour transcrire la séance et préparer les questions.", "By starting, you agree to send your audio to OpenAI to transcribe the session and prepare questions.")}
+          </p>
+          <button type="button" className="studio-simple-action" aria-describedby="studio-start-disclosure"
+            disabled={testing} onClick={() => void startSession(Date.now(), true)}>
+            {t("Lancer la conférence de presse", "Start the press conference")}
+          </button>
+          {error && !showControls && <p role="alert">{error}</p>}
+          <button type="button" className="studio-link" aria-expanded={showControls} onClick={() => setShowControls(!showControls)}>
+            {showControls ? t("Masquer la régie", "Hide controls") : t("Réglages et régie", "Settings and controls")}
+          </button>
+        </section>
+      )}
       {active && liveView && (
         <div className="studio-live-panel" role="region" aria-label={t("Commandes vocales en direct", "Live voice commands")}>
           <header className="studio-live-header">
@@ -700,6 +733,27 @@ export function StudioDashboard({
               <small> · {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</small>
             </div>
           </header>
+          {guidedSession.current ? (
+            <div className="studio-simple-live">
+              <h2 role="status">{mode === "paused"
+                ? t("Séance en pause", "Session paused")
+                : !ready ? t("Connexion du micro…", "Connecting microphone…")
+                : mode === "speaking" ? t("Le journaliste parle", "The journalist is speaking")
+                : awaitingAnswer ? t("À toi de répondre", "Your turn to answer")
+                : demo ? t("Démonstration", "Demo")
+                : t("À l’écoute", "Listening")}</h2>
+              {!demo && <AudioMeter stream={stream} label={t("Niveau du microphone", "Microphone level")} />}
+              <button type="button" className="studio-simple-action"
+                disabled={!ready || mode === "paused" || mode === "speaking" || busy}
+                onClick={() => command(awaitingAnswer ? "next" : "open")}>
+                {awaitingAnswer ? t("Prochaine question", "Next question") : t("Poser des questions", "Ask questions")}
+              </button>
+              {!demo && <p>{awaitingAnswer
+                ? t("Dis « fin » pour passer à la prochaine question.", "Say “next question” when you finish your answer.")
+                : t("Dis « Est-ce qu’il y a des questions ? » ou simplement « Des questions ? »", "Say “Any questions?”")}</p>}
+              <button type="button" className="studio-link" onClick={finish}>{t("Terminer", "End session")}</button>
+            </div>
+          ) : <>
           <div className="studio-live-heading">
             <p>{t("CONTRÔLE VOCAL", "VOICE CONTROL")}</p>
             <h2>{t("MODE LIVE", "LIVE MODE")}</h2>
@@ -732,6 +786,7 @@ export function StudioDashboard({
               </button>
             ))}
           </div>
+          </>}
           {error && <p className="studio-live-error" role="alert">{error}</p>}
           <div className="studio-live-status">
             <span>{t("JOURNALISTE", "JOURNALIST")}: <strong>{index >= 0 ? names[index] : "—"}</strong></span>
@@ -742,7 +797,7 @@ export function StudioDashboard({
           </div>
           <footer className="studio-live-footer">
             <p>{t("Lis la commande affichée sous chaque bouton. Dis-la seule, puis attends sa reconnaissance.", "Say the command shown below each button on its own.")}</p>
-            <button type="button" onClick={() => setLiveView(false)}>{t("RETOUR À LA RÉGIE", "BACK TO CONTROL ROOM")}</button>
+            <button type="button" onClick={() => { setShowControls(true); setLiveView(false); }}>{t("RETOUR À LA RÉGIE", "BACK TO CONTROL ROOM")}</button>
           </footer>
         </div>
       )}
