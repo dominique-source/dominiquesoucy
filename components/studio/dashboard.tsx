@@ -754,10 +754,12 @@ export function StudioDashboard({
                 onClick={() => command(awaitingAnswer ? "next" : "open")}>
                 {awaitingAnswer ? t("Prochaine question", "Next question") : t("Poser des questions", "Ask questions")}
               </button>
+              <button type="button" className="studio-stop-action" onClick={finish}>
+                <span aria-hidden="true">■</span> {t("Arrêter", "Stop")}
+              </button>
               {!demo && <p>{awaitingAnswer
                 ? t("Dis « prochaine question » ou « fin ».", "Say “next question” when you finish your answer.")
                 : t("Dis « Est-ce qu’il y a des questions ? » ou simplement « Des questions ? »", "Say “Any questions?”")}</p>}
-              <button type="button" className="studio-link" onClick={finish}>{t("Terminer", "End session")}</button>
             </div>
           ) : <>
           <div className="studio-live-heading">
