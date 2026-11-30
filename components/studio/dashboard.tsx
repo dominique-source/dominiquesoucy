@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   canAsk,
+  conferenceVoiceCue,
   exportText,
   journalists,
   transition,
@@ -271,7 +272,7 @@ export function StudioDashboard({
     setEntries(next);
     try{localStorage.setItem("ds-studio-last-transcript",JSON.stringify(next))}catch{}
   }
-  async function askEpisodeJournalist(next:number,repeat:boolean,ticket:number){
+  async function askWithJournalistVoice(next:number,repeat:boolean,ticket:number){
     try{
       const last=[...entriesRef.current].reverse().find(e=>e.speaker!=="Dominique");
       const response=await fetch("/api/studio/journalist-question",{
@@ -336,9 +337,9 @@ export function StudioDashboard({
     busyRef.current = true;
     setBusy(true);
     setCurrent("speaking");
-    if(episodeRef.current&&!demoRef.current){
+    if ((episodeRef.current || guidedSession.current) && !demoRef.current) {
       const ticket=++questionTicket.current;
-      void askEpisodeJournalist(next,repeat,ticket);
+      void askWithJournalistVoice(next, repeat, ticket);
       return;
     }
     if (demoRef.current) {
@@ -410,6 +411,12 @@ export function StudioDashboard({
       return;
     }
     if (!activeRef.current) return;
+    if (guidedSession.current && (c === "open" || c === "next")) {
+      if (busyRef.current || modeRef.current === "speaking" || modeRef.current === "paused" ||
+          (!demoRef.current && connectionRef.current !== "connected")) return;
+      setError("");
+      c = modeRef.current === "questions" ? "next" : "open";
+    }
     if (c === "open" && (
       (!demoRef.current && connectionRef.current !== "connected") ||
       modeRef.current === "questions" || modeRef.current === "speaking"
@@ -440,19 +447,18 @@ export function StudioDashboard({
   function receive(speaker: "Dominique" | "journalist", text: string) {
     if (!activeRef.current || modeRef.current === "paused") return;
     const isHandoff = speaker === "Dominique" && (episodeRef.current || guidedSession.current) && modeRef.current === "questions" && !busyRef.current && completedEpisodeTurn(text);
-    const c = speaker === "Dominique" ? voiceCommand(text) : undefined;
-    // FIN is a control cue, not part of the published interview.
-    const cleanText = (isHandoff||c) ? "" : text;
-    if(isHandoff||c){
-      if(isHandoff)command("next");
-      else if(c)command(c);
+    const cue = speaker === "Dominique" ? conferenceVoiceCue(text) : undefined;
+    const requestedCommand = isHandoff ? "next" : cue?.command;
+    if (requestedCommand) {
+      if (cue?.context) append("Dominique", cue.context);
+      command(requestedCommand);
       return;
     }
     append(
       speaker === "Dominique"
         ? "Dominique"
         : namesRef.current[Math.max(0, indexRef.current)],
-      cleanText,
+      text,
     );
   }
   function afterUtterance() {
@@ -561,7 +567,7 @@ export function StudioDashboard({
             clearTimeout(timer.current);
             timer.current = null;
           }
-          if (modeRef.current === "speaking") {
+          if (modeRef.current === "speaking" && !guidedSession.current && !episodeRef.current) {
             silence();
             setCurrent("questions");
           }
@@ -738,7 +744,7 @@ export function StudioDashboard({
               <h2 role="status">{mode === "paused"
                 ? t("Séance en pause", "Session paused")
                 : !ready ? t("Connexion du micro…", "Connecting microphone…")
-                : mode === "speaking" ? t("Le journaliste parle", "The journalist is speaking")
+                : mode === "speaking" ? t(`${names[index]} pose une question`, `${names[index]} is asking a question`)
                 : awaitingAnswer ? t("À toi de répondre", "Your turn to answer")
                 : demo ? t("Démonstration", "Demo")
                 : t("À l’écoute", "Listening")}</h2>
@@ -749,7 +755,7 @@ export function StudioDashboard({
                 {awaitingAnswer ? t("Prochaine question", "Next question") : t("Poser des questions", "Ask questions")}
               </button>
               {!demo && <p>{awaitingAnswer
-                ? t("Dis « fin » pour passer à la prochaine question.", "Say “next question” when you finish your answer.")
+                ? t("Dis « prochaine question » ou « fin ».", "Say “next question” when you finish your answer.")
                 : t("Dis « Est-ce qu’il y a des questions ? » ou simplement « Des questions ? »", "Say “Any questions?”")}</p>}
               <button type="button" className="studio-link" onClick={finish}>{t("Terminer", "End session")}</button>
             </div>

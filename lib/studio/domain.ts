@@ -67,6 +67,11 @@ export function voiceCommand(text: string): Command | undefined {
     "maintenant on passe aux questions": "open",
     "poser des questions": "open",
     "est ce qu il y a des questions": "open",
+    "est ce qu y a des questions": "open",
+    "est ce qu il y a une question": "open",
+    "il y a des questions": "open",
+    "y a des questions": "open",
+    "avez vous des questions": "open",
     "y a t il des questions": "open",
     "des questions": "open",
     "questions": "open",
@@ -89,7 +94,19 @@ export function voiceCommand(text: string): Command | undefined {
     "retour a la reflexion": "reflection",
     "back to reflection": "reflection",
   };
-  return commands[t];
+  return Object.hasOwn(commands, t) ? commands[t] : undefined;
+}
+
+export function conferenceVoiceCue(text: string) {
+  const direct = voiceCommand(text);
+  if (direct) return { command: direct, context: "" };
+
+  // A transcription turn can include the end of an answer and a separate cue.
+  const split = /^([\s\S]*[.!?…])\s+([^.!?…]+[.!?…]*)$/u.exec(text.trim());
+  if (!split) return undefined;
+  const command = voiceCommand(split[2]);
+  if (command !== "open" && command !== "next") return undefined;
+  return { command, context: split[1] };
 }
 export function canAsk(mode: Mode, busy: boolean) {
   return mode === "questions" && !busy;

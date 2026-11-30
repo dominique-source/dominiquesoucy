@@ -8,6 +8,7 @@ import {
   silentSession,
   transition,
   voiceCommand,
+  conferenceVoiceCue,
   type Mode,
 } from "../lib/studio/domain";
 import { validCode, sameOrigin } from "../lib/studio/auth";
@@ -140,4 +141,13 @@ test("voluntary exports preserve private labels and can isolate questions", () =
   assert.match(exportText(entries), /\[private\] Dominique/);
   assert.doesNotMatch(exportText(entries, true), /Private context/);
   assert.match(exportText(entries, true), /\[publishable\] Alex/);
+});
+
+
+test("question cues survive a combined transcription turn", () => {
+  assert.deepEqual(conferenceVoiceCue("Voilà mon point. Est-ce qu’y a des questions ?"), {
+    command: "open", context: "Voilà mon point.",
+  });
+  assert.deepEqual(conferenceVoiceCue("Prochaine question."), { command: "next", context: "" });
+  assert.equal(conferenceVoiceCue("Il a posé la prochaine question."), undefined);
 });
