@@ -287,6 +287,18 @@ export function StudioDashboard({
   }
   async function requestJournalistQuestion(next: number, repeat: boolean, signal?: AbortSignal): Promise<JournalistQuestion> {
     const last = repeat ? [...entriesRef.current].reverse().find(e => e.speaker !== "Dominique") : undefined;
+    const previous: { speaker: string; text: string }[] = [];
+    for (const { speaker, text } of entriesRef.current) {
+      for (const part of text.match(/[\s\S]{1,1000}/g) ?? []) {
+        const tail = previous[previous.length - 1];
+        if (tail?.speaker === speaker && tail.text.length + part.length < 1000) tail.text += " " + part;
+        else previous.push({ speaker, text: part });
+      }
+    }
+    const context = previous.length <= 15
+      ? previous
+      : Array.from({ length: 10 }, (_, i) => previous[Math.round(i * (previous.length - 6) / 9)])
+          .concat(previous.slice(-5));
     const response = await fetch("/api/studio/journalist-question", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -294,7 +306,7 @@ export function StudioDashboard({
       body: JSON.stringify({
         lang, journalist: next, name: namesRef.current[next], style: stylesRef.current[next],
         context: memoryRef.current.slice(0, 3000),
-        previous: entriesRef.current.slice(-10).map(e => ({ speaker: e.speaker, text: e.text.slice(-1000) })),
+        previous: context,
         repeat: last?.text.slice(0, 700),
       }),
     });
