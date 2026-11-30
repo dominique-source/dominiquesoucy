@@ -8,7 +8,7 @@ export const djVisualBank = {
   sweep:["Balayage lime","Lime sweep"],stamp:["Tampon","Stamp"],
 } as const;
 
-export const djSoundBank = {
+export const djLegacySoundBank = {
   impact:["Impact","Impact"],woosh:["Woosh","Woosh"],piw:["Piw piw","Pew pew"],
   bass:["Basse courte","Bass hit"],boom:["Boom sourd","Low boom"],kick:["Kick","Kick"],
   knock:["Coup sec","Knock"],clap:["Clap","Clap"],snap:["Claquement","Snap"],
@@ -16,13 +16,7 @@ export const djSoundBank = {
   bell:["Cloche","Bell"],chime:["Carillon","Chime"],rise:["Montée","Riser"],
   down:["Descente","Downsweep"],zap:["Zap","Zap"],sweepSound:["Souffle rapide","Quick sweep"],shutter:["Déclencheur","Shutter"],
 } as const;
-export type DjVisual = keyof typeof djVisualBank;
-export type DjSound = keyof typeof djSoundBank;
-export const djVisuals=Object.keys(djVisualBank) as DjVisual[];
-export const djSounds=Object.keys(djSoundBank) as DjSound[];
-export const djKinds=["image",...djVisuals,...djSounds] as const;
-
-// Editorial field-recording catalog. Samples are not bundled yet; do not substitute legacy tones.
+// Recorded audio, never substituted with synthetic tones.
 export const djRealSoundBank = {
   carAccelerate: { label: ["Voiture qui accélère", "Car accelerating"], duration: 3 },
   carBrake: { label: ["Freinage brusque – pneus qui crissent", "Car braking – tire squeal"], duration: 2 },
@@ -61,3 +55,12 @@ export const djRealSoundBank = {
   clockTick: { label: ["Horloge qui fait tic-tac", "Clock ticking"], duration: 4 },
 } as const;
 export const djRealSounds = Object.keys(djRealSoundBank) as (keyof typeof djRealSoundBank)[];
+export type DjRealSound=keyof typeof djRealSoundBank;
+export type DjVisual=keyof typeof djVisualBank;
+export const djSoundBank={...djLegacySoundBank,...Object.fromEntries(djRealSounds.map(kind=>[kind,djRealSoundBank[kind].label])) as Record<DjRealSound,readonly [string,string]>};
+export type DjSound=keyof typeof djSoundBank;
+export const djVisuals=Object.keys(djVisualBank) as DjVisual[];
+export const djLegacySounds=Object.keys(djLegacySoundBank) as (keyof typeof djLegacySoundBank)[];
+export const djSounds=Object.keys(djSoundBank) as DjSound[];
+export const djKinds=["image",...djVisuals,...djSounds] as const;
+export const isDjRealSound=(kind:string):kind is DjRealSound=>Object.hasOwn(djRealSoundBank,kind);

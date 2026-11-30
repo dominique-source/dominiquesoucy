@@ -1,4 +1,4 @@
-import { activeDjVisual, drawDjVisual, isDjSound, playDjSound, type DjEvent } from "@/lib/analysis/dj-effects";
+import { activeDjVisual, drawDjVisual, isDjSound, playDjSound, preloadDjSounds, type DjEvent } from "@/lib/analysis/dj-effects";
 import { drawStudioFrame, preloadStudioBackground, type CanvasVisual } from "./canvas-overlays";
 import { activeCamera, sourceTime, type CameraKey, type Cut, type SourceKey } from "@/lib/analysis/multicam";
 
@@ -60,6 +60,7 @@ export async function renderLocalMp4(opts:RenderOptions):Promise<Blob>{
   const painter=canvas.getContext("2d",{alpha:false});
   if(!painter)throw new Error("NO_CANVAS");
   const bus=audioBus(finalTrack);
+  await preloadDjSounds(bus.ctx,(opts.dj?.events??[]).filter(e=>e.enabled).map(e=>e.kind).filter(isDjSound));
   // Keep original destination tracks alive for subsequent jobs.
   const stream=new MediaStream([
     ...canvas.captureStream(30).getVideoTracks(),

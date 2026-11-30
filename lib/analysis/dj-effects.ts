@@ -1,10 +1,10 @@
-import { djKinds, djSoundBank, type DjSound, type DjVisual } from "./dj-catalog";
+import { djKinds, djSoundBank, djRealSoundBank, isDjRealSound, type DjSound, type DjVisual } from "./dj-catalog";
 export { djKinds } from "./dj-catalog";
 export type DjKind = typeof djKinds[number];
 export type DjEvent = { id: string; at: number; kind: DjKind; enabled: boolean; asset?: string; text?: string; imageSize?: number; imageX?: number; imageY?: number };
 export type DjPlacement = Pick<DjEvent, "imageSize" | "imageX" | "imageY">;
 export const isDjSound = (kind: DjKind): kind is DjSound => Object.hasOwn(djSoundBank,kind);
-export const djDuration = (kind: DjKind) => kind === "image" ? 1 : kind === "headline" ? 1.2 : kind === "flash" ? .12 : isDjSound(kind) ? .38 : .7;
+export const djDuration = (kind: DjKind) => kind === "image" ? 1 : kind === "headline" ? 1.2 : kind === "flash" ? .12 : isDjRealSound(kind) ? djRealSoundBank[kind].duration : isDjSound(kind) ? .38 : .7;
 
 export function activeDjVisual(events: readonly DjEvent[], time: number) {
   return events.reduce<DjEvent | undefined>((active, event) =>
@@ -95,11 +95,40 @@ const soundTone:Partial<Record<DjSound,[number,number,number,number]>>={
 
 // Short, original synthesized accents. The same samples feed preview and MP4.
 const buffers = new WeakMap<BaseAudioContext, Map<DjSound, AudioBuffer>>();
+let manifest:Promise<Record<string,{source:string;license:string}>>|undefined;
+export function djAudioManifest(){
+ return manifest??=fetch("/assets/studio/dj/available.json").then(r=>{if(!r.ok)throw Error("Audio library unavailable");return r.json() as Promise<Record<string,{source:string;license:string}>>;}).catch(e=>{manifest=undefined;throw e;});
+}
+export async function preloadDjSounds(ctx:BaseAudioContext,kinds:readonly DjSound[]){
+ let cache=buffers.get(ctx);if(!cache){cache=new Map();buffers.set(ctx,cache);}
+ const local=cache,real=[...new Set(kinds.filter(isDjRealSound))].filter(k=>!local.has(k));
+ if(!real.length)return;
+ const available=await djAudioManifest();
+ await Promise.all(real.map(async kind=>{
+ if(!available[kind])throw Error("Recording unavailable: "+kind);
+ const r=await fetch("/assets/studio/dj/"+kind+".mp3");if(!r.ok)throw Error("Recording unavailable: "+kind);
+ const d=await ctx.decodeAudioData(await r.arrayBuffer());
+ const length=Math.min(d.length,Math.round(djDuration(kind)*d.sampleRate)),max=Math.max(0,d.length-length);
+ let start=0;
+ if(kind==="gameBuzzer")start=max;
+ else if(kind==="airplaneTakeoff")start=Math.min(max,30*d.sampleRate);
+ else if(kind!=="basketballSwish"&&kind!=="toiletFlush"&&max>0){
+ const a=d.getChannelData(0),stride=Math.max(1,Math.floor(d.sampleRate/100)),step=Math.max(1,Math.round(d.sampleRate*.5));let best=-1;
+ for(let p=0;p<=max;p+=step){let energy=0;for(let i=p;i<p+length;i+=stride)energy+=a[i]*a[i];if(energy>best){best=energy;start=p;}}
+ }
+ const buf=ctx.createBuffer(d.numberOfChannels,length,d.sampleRate);let peak=0;
+ for(let ch=0;ch<d.numberOfChannels;ch++){const a=d.getChannelData(ch);for(let i=start;i<start+length;i++)peak=Math.max(peak,Math.abs(a[i]));}
+ const gain=Math.min(3,.45/Math.max(peak,.001)),fade=Math.max(1,Math.round(d.sampleRate*.015));
+ for(let ch=0;ch<d.numberOfChannels;ch++){const a=d.getChannelData(ch),b=buf.getChannelData(ch);for(let i=0;i<length;i++)b[i]=a[start+i]*gain*Math.min(1,(i+1)/fade,(length-i)/fade);}
+ local.set(kind,buf);
+ }));
+}
 export function playDjSound(ctx: AudioContext, destination: AudioNode, kind: DjSound) {
   let cache = buffers.get(ctx);
   if (!cache) { cache = new Map(); buffers.set(ctx,cache); }
   let buffer = cache.get(kind);
   if (!buffer) {
+    if(isDjRealSound(kind))throw Error("Recording not loaded: "+kind);
     buffer = ctx.createBuffer(1,Math.ceil(ctx.sampleRate*djDuration(kind)),ctx.sampleRate);
     const samples = buffer.getChannelData(0);
     let seed = 8279, low = 0;

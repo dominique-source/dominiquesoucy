@@ -39,12 +39,12 @@ test("DJ placement is normalized and stays fully within the frame",()=>{
   assert.deepEqual(djImageRect(720,1280,720,1280,50,-1,2),{x:0,y:640,width:360,height:640});
 });
 
-test("the DJ bank exposes twenty independently selectable effects in each category", async()=>{
+test("the DJ bank exposes 35 recordings and legacy sounds", async()=>{
   const {djSounds,djVisuals,djKinds}=await import("../lib/analysis/dj-catalog");
   const {isDjSound}=await import("../lib/analysis/dj-effects");
-  assert.equal(djSounds.length,20);
+  assert.equal(djSounds.length,55);
   assert.equal(djVisuals.length,20);
-  assert.equal(new Set(djKinds).size,41);
+  assert.equal(new Set(djKinds).size,76);
   assert.ok(djSounds.every(isDjSound));
   assert.ok(djVisuals.every(kind=>!isDjSound(kind)));
   assert.ok(djVisuals.every(kind=>activeDjVisual([event(kind,1)],1.01)?.kind===kind));
@@ -53,9 +53,9 @@ test("the DJ bank exposes twenty independently selectable effects in each catego
 
 
 test("editorial recording catalog has 35 unique bilingual sound names", async () => {
-  const {djRealSoundBank,djRealSounds,djSounds}=await import("../lib/analysis/dj-catalog");
+  const {djRealSoundBank,djRealSounds,djLegacySounds}=await import("../lib/analysis/dj-catalog");
   assert.equal(djRealSounds.length,35);
   assert.equal(new Set(djRealSounds.map(kind=>djRealSoundBank[kind].label[0])).size,35);
   assert.ok(djRealSounds.every(kind=>djRealSoundBank[kind].duration>0));
-  assert.ok(djRealSounds.every(kind=>!djSounds.some(legacy=>String(legacy)===kind)));
+  assert.ok(djRealSounds.every(kind=>!djLegacySounds.some(legacy=>String(legacy)===kind)));
 });

@@ -11,7 +11,7 @@ import { ReelSignatureArt } from "@/lib/analysis/reel-signature-art";
 import { REEL_LOGO } from "@/lib/analysis/reel-signature";
 import { DjConsole } from "./dj-console";
 import { DjOverlay } from "./dj-overlay";
-import { activeDjVisual, crossedDjSounds, isDjSound, playDjSound, type DjEvent, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE } from "@/lib/analysis/dj-effects";
+import { activeDjVisual, crossedDjSounds, isDjSound, playDjSound, preloadDjSounds, type DjEvent, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE } from "@/lib/analysis/dj-effects";
 import { getDjImage } from "@/lib/analysis/dj-images";
 import { renderLocalMp4 } from "./local-mp4";
 import { createTransparentBubblePng,downloadBubblePng } from "@/lib/analysis/transparent-bubble-png";
@@ -250,7 +250,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       if(!player.seeking&&audio?.state==="running"){
         for(const event of crossedDjSounds(djEvents??[],djPrevious.current,now)){
           if(isDjSound(event.kind)&&!djPlayed.current.has(event.id)){
-            playDjSound(audio,audio.destination,event.kind);
+            try{playDjSound(audio,audio.destination,event.kind);}catch{setInfo(fr?"Enregistrement non chargé.":"Recording not loaded.");}
             djPlayed.current.add(event.id);
           }
         }
@@ -563,7 +563,8 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             }
             if(djEvents?.some(event=>isDjSound(event.kind))){
               const audio=djAudio.current??=new AudioContext();
-              void audio.resume().catch(()=>{});
+              void audio.resume().then(()=>preloadDjSounds(audio,(djEvents??[]).filter(e=>e.enabled).map(e=>e.kind).filter(isDjSound))).then(()=>player.play()).catch(()=>setInfo(fr?"Impossible de charger les sons ou l’aperçu.":"Unable to load sounds or preview."));
+              return;
             }
             void player.play().catch(()=>setInfo(fr?"Impossible de lire l’aperçu.":"Unable to play the preview."));
           }}>{previewPlaying?"Pause":fr?"Lecture":"Play"}</button>
@@ -640,7 +641,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
               const sound=kind;
               const audio=djAudio.current??=new AudioContext();
               djPlayed.current.add(event.id);
-              void audio.resume().then(()=>playDjSound(audio,audio.destination,sound)).catch(()=>{});
+              void audio.resume().then(()=>preloadDjSounds(audio,[sound])).then(()=>playDjSound(audio,audio.destination,sound)).catch(()=>setInfo(fr?"Impossible de charger ce son.":"Unable to load sound."));
             }
             setPlayTime(player.currentTime);
             update({djEvents:[...(djEvents??[]),event]});

@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { saveDjImage, getDjImage, prepareDjImage } from "@/lib/analysis/dj-images";
-import { type DjEvent, type DjKind, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE, djDuration, playDjSound } from "@/lib/analysis/dj-effects";
+import { type DjEvent, type DjKind, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE, djDuration, playDjSound, preloadDjSounds, djAudioManifest } from "@/lib/analysis/dj-effects";
 
-import { djVisualBank, djSoundBank, djVisuals, djSounds, djRealSoundBank, djRealSounds, type DjVisual, type DjSound } from "@/lib/analysis/dj-catalog";
+import { djVisualBank, djSoundBank, djVisuals, djSounds, djLegacySounds, isDjRealSound, djRealSoundBank, djRealSounds, type DjVisual, type DjSound } from "@/lib/analysis/dj-catalog";
 
 type Slot = { id: string; label: string; size?: number; placement?: DjPlacement };
 
@@ -72,6 +72,9 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
   const [error,setError]=useState(false);
   const [openBank,setOpenBank]=useState<"images"|"visuals"|"sounds"|null>(null);
   const [hit,setHit]=useState<{pad:number;at:number}|null>(null);
+  const [available,setAvailable]=useState<string[]>([]);
+  const [audioError,setAudioError]=useState("");
+  useEffect(()=>{let active=true;void djAudioManifest().then(m=>{if(active)setAvailable(Object.keys(m));}).catch(()=>{if(active)setAudioError(fr?"Banque audio indisponible.":"Audio library unavailable.");});return()=>{active=false};},[fr]);
   const sampleAudio=useRef<AudioContext|null>(null);
   useEffect(()=>{
     let cancelled=false;
@@ -162,7 +165,7 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
         const source=kind==="image"?slot?.id:kind==="headline"?setup.headline.trim():undefined;
         const active=hit?.pad===index&&time>=hit.at&&kind!==undefined&&time<hit.at+djDuration(kind);
         return <button type="button" className="studio-dj-pad" key={index} data-hit={active}
-          disabled={disabled||!kind||((kind==="image"||kind==="headline")&&!source)}
+          disabled={disabled||!kind||(isDjRealSound(kind)&&!available.includes(kind))||((kind==="image"||kind==="headline")&&!source)}
           onClick={()=>{if(!kind)return;setHit({pad:index,at:time});onPad(kind,source,slot&&kind==="image"?{imageSize:DEFAULT_DJ_IMAGE_SIZE,...setup.placement[slot.id]}:undefined)}}>
           {rowIndex===0&&slot?<DjThumbnail key={slot.id} slot={slot}/>:<span aria-hidden="true">{rowIndex===0?"▧":rowIndex===1?"✦":"♪"}</span>}
           <b>{name}</b>
@@ -179,14 +182,16 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
           disabled={setup.visuals.length>=3&&!setup.visuals.includes(kind)}
           onClick={()=>saveSetup({...setup,visuals:toggleChoice(setup.visuals,kind)})}>{label[kind][fr?0:1]}</button>)}
         {section==="sounds"&&<>
-          <p>{fr?"35 nouveaux bruitages · fichiers audio à intégrer. Les anciens sons restent accessibles pour tes montages existants.":"35 new sound effects · audio files pending. Legacy sounds remain available for existing edits."}</p>
+          <p>{available.length}/35 · {fr?"enregistrements disponibles":"recordings available"}</p>
+          {audioError&&<p role="alert">{audioError}</p>}
+          <p>{fr?"Choisis jusqu’à trois sons. Les enregistrements indisponibles sont désactivés.":"Choose up to three sounds. Unavailable recordings are disabled."}</p>
           {djRealSounds.map(kind=><div className="studio-dj-sound-option" key={kind}>
-            <button type="button" disabled>{djRealSoundBank[kind].label[fr?0:1]} · {djRealSoundBank[kind].duration} s</button>
-            <button type="button" disabled aria-label={fr?"Enregistrement à intégrer":"Recording pending"}>—</button>
+            <button type="button" aria-pressed={setup.sounds.includes(kind)} disabled={!available.includes(kind)||(setup.sounds.length>=3&&!setup.sounds.includes(kind))} onClick={()=>saveSetup({...setup,sounds:toggleChoice(setup.sounds,kind)})}>{label[kind][fr?0:1]} · {djRealSoundBank[kind].duration} s</button>
+            <button type="button" disabled={!available.includes(kind)} aria-label={fr?`Écouter ${label[kind][0]}`:`Preview ${label[kind][1]}`} onClick={()=>{const audio=sampleAudio.current??=new AudioContext();setAudioError("");void audio.resume().then(()=>preloadDjSounds(audio,[kind])).then(()=>playDjSound(audio,audio.destination,kind)).catch(()=>setAudioError(fr?"Impossible de charger ce son.":"Unable to load sound."));}}>{available.includes(kind)?"▶":"—"}</button>
           </div>)}
           <details><summary>{fr?"Anciens sons (compatibilité)":"Legacy sounds (compatibility)"}</summary>
           <p>{fr?"Choisis jusqu’à trois éléments.":"Choose up to three items."}</p>
-          {djSounds.map(kind=><div className="studio-dj-sound-option" key={kind}>
+          {djLegacySounds.map(kind=><div className="studio-dj-sound-option" key={kind}>
           <button type="button" aria-pressed={setup.sounds.includes(kind)}
             disabled={setup.sounds.length>=3&&!setup.sounds.includes(kind)}
             onClick={()=>saveSetup({...setup,sounds:toggleChoice(setup.sounds,kind)})}>{label[kind][fr?0:1]}</button>
