@@ -1,11 +1,12 @@
 import { djKinds, djSoundBank, djRealSoundBank, isDjRealSound, type DjSound, type DjVisual } from "./dj-catalog";
 import { generateDjSamples } from "./dj-generated";
+import { isDjSymbol, djSymbolPaths } from "./dj-symbols";
 export { djKinds } from "./dj-catalog";
 export type DjKind = typeof djKinds[number];
 export type DjEvent = { id: string; at: number; kind: DjKind; enabled: boolean; asset?: string; text?: string; imageSize?: number; imageX?: number; imageY?: number };
 export type DjPlacement = Pick<DjEvent, "imageSize" | "imageX" | "imageY">;
 export const isDjSound = (kind: DjKind): kind is DjSound => Object.hasOwn(djSoundBank,kind);
-export const djDuration = (kind: DjKind) => kind === "image" ? 1 : kind === "headline" ? 1.2 : kind === "flash" ? .12 : isDjRealSound(kind) ? djRealSoundBank[kind].duration : isDjSound(kind) ? .38 : .7;
+export const djDuration = (kind: DjKind) => kind === "image" ? 1 : kind === "headline" ? 1.2 : kind === "flash" ? .12 : isDjSymbol(kind) ? 2 : isDjRealSound(kind) ? djRealSoundBank[kind].duration : isDjSound(kind) ? .38 : .7;
 
 export function activeDjVisual(events: readonly DjEvent[], time: number) {
   return events.reduce<DjEvent | undefined>((active, event) =>
@@ -50,6 +51,15 @@ export function drawDjVisual(ctx: CanvasRenderingContext2D, width: number, heigh
   if (event.kind === "image" && image) {
     const rect = djImageRect(width, height, image.width, image.height, event.imageSize, event.imageX, event.imageY);
     ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height);
+  } else if (isDjSymbol(event.kind)) {
+    const rect=djImageRect(width,height,100,100,event.imageSize??30,event.imageX??.95,event.imageY??.12);
+    ctx.translate(rect.x,rect.y);ctx.scale(rect.width/100,rect.height/100);
+    ctx.lineCap="round";ctx.lineJoin="round";
+    for(const item of djSymbolPaths(event.kind)){
+      const path=new Path2D(item.d);
+      if(item.fill!=="none"){ctx.fillStyle=item.fill;ctx.fill(path);}
+      if(item.stroke){ctx.strokeStyle=item.stroke;ctx.lineWidth=item.width??3;ctx.stroke(path);}
+    }
   } else if (event.kind === "headline" && event.text) {
     ctx.translate(width*.5,height*.46);
     ctx.rotate(-.055);

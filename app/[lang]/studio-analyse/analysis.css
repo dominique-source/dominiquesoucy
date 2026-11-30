@@ -742,3 +742,15 @@
 .studio-dj-bank img { width:32px; height:24px; object-fit:cover; }
 .studio-dj-bank button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .studio-dj-sound-option { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.25rem; }
+
+/* Transparent symbol pads: instant access, no visible text. */
+.studio-dj-symbols {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;}
+.studio-dj-symbol-pad {display:grid;place-items:center;grid-template-rows:1fr;aspect-ratio:1;min-width:0;padding:12%;background:#202020;border:1px solid #50534b;border-radius:7px;cursor:pointer;}
+.studio-dj-symbol-pad svg {display:block;width:100%;height:100%;max-height:72px;overflow:visible;}
+.studio-dj-symbol-pad:hover:not(:disabled),.studio-dj-symbol-pad[data-hit="true"],.studio-dj-symbol-pad:focus-visible {background:#33352e;border-color:#ccff00;outline:2px solid #ccff00;outline-offset:1px;}
+.studio-dj-symbol-pad:disabled {opacity:.42;cursor:default;}
+.studio-dj-event-symbol {display:inline-block;width:30px;height:30px;vertical-align:middle;}
+.studio-dj-event-symbol svg {width:100%;height:100%;}
+.studio-dj-symbol-controls {grid-column:1/-1;font-size:.75rem;}
+.studio-dj-symbol-controls label {display:flex;justify-content:space-between;align-items:center;gap:.4rem;}
+.studio-dj-symbol-controls input {width:62%;}

@@ -6,6 +6,18 @@ export const djVisualBank = {
   scratch:["Griffure","Scratch"],crown:["Couronne","Crown"],energy:["Éclair","Lightning"],
   halo:["Halo lime","Lime halo"],frame:["Cadre lime","Lime frame"],dots:["Trame graphique","Halftone"],
   sweep:["Balayage lime","Lime sweep"],stamp:["Tampon","Stamp"],
+  symbolStop: ["Arrêt","Stop"],
+  symbolWarning: ["Attention","Warning"],
+  symbolBan: ["Interdiction","Prohibited"],
+  symbolCheck: ["Validation","Check"],
+  symbolError: ["Erreur","Error"],
+  symbolQuestion: ["Interrogation","Question"],
+  symbolThumbUp: ["Approbation","Thumbs up"],
+  symbolThumbDown: ["Désapprobation","Thumbs down"],
+  symbolFlag: ["Drapeau rouge","Red flag"],
+  symbolPause: ["Pause","Pause"],
+  symbolIdea: ["Idée","Idea"],
+  symbolLightning: ["Éclair","Lightning"],
 } as const;
 
 export const djLegacySoundBank = {

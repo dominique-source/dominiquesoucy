@@ -10,6 +10,7 @@ import { ReelCoverEditor } from "./reel-cover-editor";
 import { ReelSignatureArt } from "@/lib/analysis/reel-signature-art";
 import { REEL_LOGO } from "@/lib/analysis/reel-signature";
 import { DjConsole } from "./dj-console";
+import { isDjSymbol } from "@/lib/analysis/dj-symbols";
 import { DjOverlay } from "./dj-overlay";
 import { activeDjVisual, crossedDjSounds, isDjSound, playDjSound, preloadDjSounds, type DjEvent, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE } from "@/lib/analysis/dj-effects";
 import { getDjImage } from "@/lib/analysis/dj-images";
@@ -615,6 +616,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
           onToggle={id=>update({djEvents:(djEvents??[]).map(event=>event.id===id?{...event,enabled:!event.enabled}:event)})}
           onDelete={id=>update({djEvents:(djEvents??[]).filter(event=>event.id!==id)})}
           onResize={(id,imageSize)=>update({djEvents:(djEvents??[]).map(event=>event.id===id?{...event,imageSize}:event)})}
+          onSymbolPlacement={(id,placement)=>update({djEvents:(djEvents??[]).map(event=>event.id===id?{...event,...placement}:event)})}
           onPlaceImage={(asset,placement,pad,saveSlot)=>{
             const player=videoRef.current;
             if(!player){setInfo(fr?"Charge la vidéo pour placer l’image.":"Load the video to position the image.");return}
@@ -636,7 +638,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             const elapsed=Math.max(0,player.currentTime-current.start);
             if(elapsed>=previewDuration)return;
             const event:DjEvent={id:crypto.randomUUID(),kind,at:Math.floor(elapsed*1000)/1000,enabled:true,
-              ...(kind==="image"?{asset:source,...placement}:kind==="headline"?{text:source}:{})};
+              ...(kind==="image"?{asset:source,...placement}:kind==="headline"?{text:source}:isDjSymbol(kind)?placement??{}:{})};
             if(isDjSound(kind)){
               const sound=kind;
               const audio=djAudio.current??=new AudioContext();
