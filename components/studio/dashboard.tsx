@@ -17,6 +17,8 @@ import { PressRecorder, downloadAudio, recentTake } from "@/lib/studio/press-rec
 import { AudioMeter } from "./meter";
 import { StudioGuide } from "./guide";
 import { episode001, completedEpisodeTurn } from "@/lib/studio/episode001";
+type JournalistQuestion = { question: string; audioBase64: string; voice?: string };
+
 const labels = {
   fr: {
     reflection: "Réflexion en cours",
@@ -78,6 +80,13 @@ export function StudioDashboard({
   const [stream, setStream] = useState<MediaStream | null>(null);
   const recorderRef=useRef<PressRecorder|null>(null);
   const questionTicket=useRef(0);
+  const preparation = useRef<{
+    controller?: AbortController;
+    pending?: Promise<JournalistQuestion | undefined>;
+    ready?: JournalistQuestion;
+    lastStarted: number;
+  }>({ lastStarted: 0 });
+  const [questionReady, setQuestionReady] = useState(false);
   const [recordingActive,setRecordingActive]=useState(false);
   const [recordingBlob,setRecordingBlob]=useState<Blob|null>(null);
   const [recoveredTake,setRecoveredTake]=useState<{mime:string;chunks:Blob[]}|null>(null);
@@ -236,6 +245,9 @@ export function StudioDashboard({
     setError("");
   }
   function finish() {
+    preparation.current.controller?.abort();
+    preparation.current = { lastStarted: 0 };
+    setQuestionReady(false);
     silence();
     const recorder=recorderRef.current;
     recorderRef.current=null;
@@ -271,21 +283,62 @@ export function StudioDashboard({
     entriesRef.current = next;
     setEntries(next);
     try{localStorage.setItem("ds-studio-last-transcript",JSON.stringify(next))}catch{}
+    if (speaker === "Dominique") prepareOpeningQuestion();
   }
-  async function askWithJournalistVoice(next:number,repeat:boolean,ticket:number){
-    try{
-      const last=[...entriesRef.current].reverse().find(e=>e.speaker!=="Dominique");
-      const response=await fetch("/api/studio/journalist-question",{
-        method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({
-          lang,journalist:next,name:namesRef.current[next],style:stylesRef.current[next],
-          context:memoryRef.current.slice(0,4000),
-          previous:entriesRef.current.slice(-18).map(e=>({speaker:e.speaker,text:e.text.slice(0,1800)})),
-          repeat:repeat?last?.text?.slice(0,700):undefined,
-        }),
+  async function requestJournalistQuestion(next: number, repeat: boolean, signal?: AbortSignal): Promise<JournalistQuestion> {
+    const last = repeat ? [...entriesRef.current].reverse().find(e => e.speaker !== "Dominique") : undefined;
+    const response = await fetch("/api/studio/journalist-question", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal,
+      body: JSON.stringify({
+        lang, journalist: next, name: namesRef.current[next], style: stylesRef.current[next],
+        context: memoryRef.current.slice(0, 3000),
+        previous: entriesRef.current.slice(-10).map(e => ({ speaker: e.speaker, text: e.text.slice(-1000) })),
+        repeat: last?.text.slice(0, 700),
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.question || !data.audioBase64) throw Error(data.error || "QUESTION_FAILED");
+    return data;
+  }
+
+  function prepareOpeningQuestion() {
+    const draft = preparation.current;
+    const now = Date.now();
+    if (!guidedSession.current || demoRef.current || episodeRef.current ||
+        modeRef.current !== "reflection" || indexRef.current !== -1 ||
+        draft.pending || now - draft.lastStarted < 12000) return;
+
+    const controller = new AbortController();
+    draft.controller = controller;
+    draft.lastStarted = now;
+    draft.pending = requestJournalistQuestion(0, false, controller.signal)
+      .then(question => {
+        if (!controller.signal.aborted && preparation.current === draft && indexRef.current === -1) {
+          draft.ready = question;
+          setQuestionReady(true);
+        }
+        return question;
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        draft.pending = undefined;
       });
-      const data=await response.json() as {question?:string;audioBase64?:string;voice?:string;error?:string};
-      if(!response.ok||!data.question||!data.audioBase64)throw Error(data.error||"QUESTION_FAILED");
+  }
+
+  async function askWithJournalistVoice(next: number, repeat: boolean, ticket: number) {
+    try {
+      const draft = preparation.current;
+      const opening = guidedSession.current && !episodeRef.current && next === 0 && !repeat;
+      const prepared = opening ? draft.ready ?? await draft.pending : undefined;
+      if (ticket !== questionTicket.current || !activeRef.current) return;
+      if (opening) {
+        draft.controller?.abort();
+        preparation.current = { lastStarted: 0 };
+        setQuestionReady(false);
+      }
+      const data = prepared ?? await requestJournalistQuestion(next, repeat);
       if(ticket!==questionTicket.current||!activeRef.current)return;
       append(namesRef.current[next],data.question);
       setLastVoice(data.voice||"");
@@ -523,6 +576,9 @@ export function StudioDashboard({
     setIndex(-1);
     demoRef.current = demo;
     episodeRef.current = episodeMode;
+    preparation.current.controller?.abort();
+    preparation.current = { lastStarted: 0 };
+    setQuestionReady(false);
     setAiSummary("");
     setRecordingBlob(null);setRecordingError("");
     summaryAbort.current?.abort();
@@ -665,6 +721,7 @@ export function StudioDashboard({
     window.addEventListener("offline", offline);
     return () => {
       summaryAbort.current?.abort();
+      preparation.current.controller?.abort();
       clearInterval(id);
       window.removeEventListener("offline", offline);
       engine.current?.close();
@@ -748,6 +805,9 @@ export function StudioDashboard({
                 : awaitingAnswer ? t("À toi de répondre", "Your turn to answer")
                 : demo ? t("Démonstration", "Demo")
                 : t("À l’écoute", "Listening")}</h2>
+              {questionReady && mode === "reflection" && <p role="status">
+                {t("Première question prête", "First question ready")}
+              </p>}
               {!demo && <AudioMeter stream={stream} label={t("Niveau du microphone", "Microphone level")} />}
               <button type="button" className="studio-simple-action"
                 disabled={!ready || mode === "paused" || mode === "speaking" || busy}

@@ -66,6 +66,7 @@ export function voiceCommand(text: string): Command | undefined {
   const commands: Record<string, Command> = {
     "maintenant on passe aux questions": "open",
     "poser des questions": "open",
+    "pose des questions": "open",
     "est ce qu il y a des questions": "open",
     "est ce qu y a des questions": "open",
     "est ce qu il y a une question": "open",
