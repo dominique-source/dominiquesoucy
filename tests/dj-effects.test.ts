@@ -50,3 +50,12 @@ test("the DJ bank exposes twenty independently selectable effects in each catego
   assert.ok(djVisuals.every(kind=>activeDjVisual([event(kind,1)],1.01)?.kind===kind));
   assert.ok(djSounds.every(kind=>crossedDjSounds([event(kind,1)],.99,1.01)[0]?.kind===kind));
 });
+
+
+test("editorial recording catalog has 35 unique bilingual sound names", async () => {
+  const {djRealSoundBank,djRealSounds,djSounds}=await import("../lib/analysis/dj-catalog");
+  assert.equal(djRealSounds.length,35);
+  assert.equal(new Set(djRealSounds.map(kind=>djRealSoundBank[kind].label[0])).size,35);
+  assert.ok(djRealSounds.every(kind=>djRealSoundBank[kind].duration>0));
+  assert.ok(djRealSounds.every(kind=>!djSounds.some(legacy=>String(legacy)===kind)));
+});

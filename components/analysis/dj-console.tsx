@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { saveDjImage, getDjImage, prepareDjImage } from "@/lib/analysis/dj-images";
 import { type DjEvent, type DjKind, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE, djDuration, playDjSound } from "@/lib/analysis/dj-effects";
 
-import { djVisualBank, djSoundBank, djVisuals, djSounds, type DjVisual, type DjSound } from "@/lib/analysis/dj-catalog";
+import { djVisualBank, djSoundBank, djVisuals, djSounds, djRealSoundBank, djRealSounds, type DjVisual, type DjSound } from "@/lib/analysis/dj-catalog";
 
 type Slot = { id: string; label: string; size?: number; placement?: DjPlacement };
 
@@ -169,7 +169,7 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
         </button>;
       })}
       {openBank===section&&<div className="studio-dj-bank">
-        <p>{fr?"Choisis jusqu’à trois éléments.":"Choose up to three items."}</p>
+        {section!=="sounds"&&<p>{fr?"Choisis jusqu’à trois éléments.":"Choose up to three items."}</p>}
         {section==="images"&&bank.map(item=><button type="button" key={item.id} aria-pressed={setup.images.includes(item.id)}
           disabled={setup.images.length>=3&&!setup.images.includes(item.id)}
           onClick={()=>saveSetup({...setup,images:toggleChoice(setup.images,item.id)})}>
@@ -178,7 +178,15 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
         {section==="visuals"&&djVisuals.map(kind=><button type="button" key={kind} aria-pressed={setup.visuals.includes(kind)}
           disabled={setup.visuals.length>=3&&!setup.visuals.includes(kind)}
           onClick={()=>saveSetup({...setup,visuals:toggleChoice(setup.visuals,kind)})}>{label[kind][fr?0:1]}</button>)}
-        {section==="sounds"&&djSounds.map(kind=><div className="studio-dj-sound-option" key={kind}>
+        {section==="sounds"&&<>
+          <p>{fr?"35 nouveaux bruitages · fichiers audio à intégrer. Les anciens sons restent accessibles pour tes montages existants.":"35 new sound effects · audio files pending. Legacy sounds remain available for existing edits."}</p>
+          {djRealSounds.map(kind=><div className="studio-dj-sound-option" key={kind}>
+            <button type="button" disabled>{djRealSoundBank[kind].label[fr?0:1]} · {djRealSoundBank[kind].duration} s</button>
+            <button type="button" disabled aria-label={fr?"Enregistrement à intégrer":"Recording pending"}>—</button>
+          </div>)}
+          <details><summary>{fr?"Anciens sons (compatibilité)":"Legacy sounds (compatibility)"}</summary>
+          <p>{fr?"Choisis jusqu’à trois éléments.":"Choose up to three items."}</p>
+          {djSounds.map(kind=><div className="studio-dj-sound-option" key={kind}>
           <button type="button" aria-pressed={setup.sounds.includes(kind)}
             disabled={setup.sounds.length>=3&&!setup.sounds.includes(kind)}
             onClick={()=>saveSetup({...setup,sounds:toggleChoice(setup.sounds,kind)})}>{label[kind][fr?0:1]}</button>
@@ -187,6 +195,8 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
             void audio.resume().then(()=>playDjSound(audio,audio.destination,kind)).catch(()=>{});
           }}>▶</button>
         </div>)}
+          </details>
+        </>}
       </div>}
     </div>})}
     <div className="studio-dj-events">
