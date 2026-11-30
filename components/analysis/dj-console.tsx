@@ -10,7 +10,7 @@ type Slot = { id: string; label: string; size?: number; placement?: DjPlacement 
 
 const label:Record<DjKind,readonly [string,string]>={image:["Image","Image"],...djVisualBank,...djSoundBank};
 const visualsDefault:DjVisual[]=["headline","graffiti","flash"];
-const soundsDefault:DjSound[]=["impact","woosh","piw"];
+const soundsDefault:DjSound[]=["basketballDribble","ovation","carBrake"];
 type Setup={images:string[];visuals:DjVisual[];sounds:DjSound[];placement:Record<string,DjPlacement>;headline:string};
 
 function savedSlots(key:string): Slot[] {
@@ -30,7 +30,7 @@ function loadSetup(key:string,legacy:Slot[]):Setup {
     return {
       images:Array.isArray(saved.images)?saved.images.filter(id=>typeof id==="string").slice(0,3):fallback.images,
       visuals:Array.isArray(saved.visuals)?saved.visuals.filter(kind=>djVisuals.includes(kind)).slice(0,3):fallback.visuals,
-      sounds:Array.isArray(saved.sounds)?saved.sounds.filter(kind=>djSounds.includes(kind)).slice(0,3):fallback.sounds,
+      sounds:Array.isArray(saved.sounds)?(saved.sounds.join(",")==="impact,woosh,piw"?soundsDefault:saved.sounds.filter(kind=>djSounds.includes(kind)).slice(0,3)):fallback.sounds,
       placement:saved.placement&&typeof saved.placement==="object"?saved.placement:fallback.placement,
       headline:typeof saved.headline==="string"?saved.headline.slice(0,60):"",
     };
@@ -182,9 +182,9 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
           disabled={setup.visuals.length>=3&&!setup.visuals.includes(kind)}
           onClick={()=>saveSetup({...setup,visuals:toggleChoice(setup.visuals,kind)})}>{label[kind][fr?0:1]}</button>)}
         {section==="sounds"&&<>
-          <p>{available.length}/35 · {fr?"enregistrements disponibles":"recordings available"}</p>
+          <p>{available.length}/35 · {fr?"bruitages générés disponibles":"generated effects available"}</p>
           {audioError&&<p role="alert">{audioError}</p>}
-          <p>{fr?"Choisis jusqu’à trois sons. Les enregistrements indisponibles sont désactivés.":"Choose up to three sounds. Unavailable recordings are disabled."}</p>
+          <p>{fr?"Choisis jusqu’à trois sons. Les bruitages sont générés dans le Studio.":"Choose up to three sounds. Effects are generated in the Studio."}</p>
           {djRealSounds.map(kind=><div className="studio-dj-sound-option" key={kind}>
             <button type="button" aria-pressed={setup.sounds.includes(kind)} disabled={!available.includes(kind)||(setup.sounds.length>=3&&!setup.sounds.includes(kind))} onClick={()=>saveSetup({...setup,sounds:toggleChoice(setup.sounds,kind)})}>{label[kind][fr?0:1]} · {djRealSoundBank[kind].duration} s</button>
             <button type="button" disabled={!available.includes(kind)} aria-label={fr?`Écouter ${label[kind][0]}`:`Preview ${label[kind][1]}`} onClick={()=>{const audio=sampleAudio.current??=new AudioContext();setAudioError("");void audio.resume().then(()=>preloadDjSounds(audio,[kind])).then(()=>playDjSound(audio,audio.destination,kind)).catch(()=>setAudioError(fr?"Impossible de charger ce son.":"Unable to load sound."));}}>{available.includes(kind)?"▶":"—"}</button>

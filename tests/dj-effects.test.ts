@@ -59,3 +59,11 @@ test("editorial recording catalog has 35 unique bilingual sound names", async ()
   assert.ok(djRealSounds.every(kind=>djRealSoundBank[kind].duration>0));
   assert.ok(djRealSounds.every(kind=>!djLegacySounds.some(legacy=>String(legacy)===kind)));
 });
+
+
+test("all 35 generated sounds are distinct, deterministic, audible and peak limited", async()=>{
+ const {djRealSounds,djRealSoundBank}=await import("../lib/analysis/dj-catalog");
+ const {generateDjSamples}=await import("../lib/analysis/dj-generated");
+ const hashes=new Set<string>();
+ for(const kind of djRealSounds){const rate=16000,a=generateDjSamples(kind,rate);assert.equal(a.length,rate*djRealSoundBank[kind].duration);let peak=0,energy=0;for(const v of a){assert.ok(Number.isFinite(v));peak=Math.max(peak,Math.abs(v));energy+=v*v;}assert.ok(peak>.2&&peak<.47);assert.ok(energy/a.length>1e-5);assert.equal(a[0],0);assert.equal(a.at(-1),0);const hash=Array.from(a.filter((_,i)=>i%733===0)).join(",");assert.ok(!hashes.has(hash));hashes.add(hash);assert.deepEqual(a,generateDjSamples(kind,rate));}
+});

@@ -16,7 +16,7 @@ export const djLegacySoundBank = {
   bell:["Cloche","Bell"],chime:["Carillon","Chime"],rise:["Montée","Riser"],
   down:["Descente","Downsweep"],zap:["Zap","Zap"],sweepSound:["Souffle rapide","Quick sweep"],shutter:["Déclencheur","Shutter"],
 } as const;
-// Recorded audio, never substituted with synthetic tones.
+// Original editorial Foley generated inside the Studio.
 export const djRealSoundBank = {
   carAccelerate: { label: ["Voiture qui accélère", "Car accelerating"], duration: 3 },
   carBrake: { label: ["Freinage brusque – pneus qui crissent", "Car braking – tire squeal"], duration: 2 },
