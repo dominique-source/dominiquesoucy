@@ -65,11 +65,18 @@ export function StudioWorkspace({lang,provider,expires}:Props){
           <strong>{fr?"REPRENDRE":"RESUME WORK"}</strong>
           <small>{fr?"Bibliothèque, capsules et archives MP4":"Projects, capsules and MP4 archives"}</small>
         </Link>
-        <Link className="studio-workspace-tile" style={{gridColumn:"1 / -1"}} href={`/${lang}/studio-site`}>
+        <div className="studio-workspace-planning">
+        <Link className="studio-workspace-tile" href={`/${lang}/studio-site`}>
           <span className="studio-workspace-action-top">04 <span aria-hidden="true">↗</span></span>
           <strong>{fr?"ORGANISER LE SITE WEB":"ORGANIZE WEBSITE"}</strong>
           <small>{fr?"Conférences, vidéos principales et Shorts":"Conferences, main videos and Shorts"}</small>
         </Link>
+        <Link className="studio-workspace-tile" href={`/${lang}/studio-stories`}>
+          <span className="studio-workspace-action-top" aria-hidden="true">↗</span>
+          <strong>{fr?"PLANIFIER STORIES":"PLAN STORIES"}</strong>
+          <small>{fr?"Photos, vidéos et calendrier Meta":"Photos, videos and Meta schedule"}</small>
+        </Link>
+        </div>
       </div>
       <section className="studio-workspace-recent" aria-label={fr?"Projets récents":"Recent projects"}>
         <div className="studio-workspace-recent-heading">

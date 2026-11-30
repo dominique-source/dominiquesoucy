@@ -93,3 +93,6 @@
 .studio-transcription-failure-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .studio-transcription-failure-actions button{min-height:44px}
 @media(max-width:620px){.studio-transcription-banner button{margin-left:0}.studio-transcription-failure{padding:16px}.studio-transcription-failure-actions button{width:100%}}
+
+.studio-workspace-planning{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:600px){.studio-workspace-planning{grid-template-columns:1fr}}
