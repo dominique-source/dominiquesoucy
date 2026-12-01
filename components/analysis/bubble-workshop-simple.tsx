@@ -496,15 +496,12 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             </div>;
           })}</div>
         </section>
-        <section className="studio-symbol-section">
-          <strong>{fr?"Icônes":"Icons"}</strong>
-          <div ref={setSymbolsHost}/>
-        </section>
         </aside>}
       <div className="studio-bubble-video-side">
         <strong className="studio-preview-heading">{fr?"Aperçu vidéo":"Video preview"}</strong>
         {mediaDuration>0&&<p className="analysis-note">{fr?"Vidéo source : ":"Source video: "}{Math.floor(mediaDuration/60)}:{String(Math.floor(mediaDuration%60)).padStart(2,"0")}{Math.abs(mediaDuration-project.timeline.duration)>2&&(fr?" · Durée différente du projet : vérifie le fichier source.":" · Project duration differs: check source file.")}</p>}
         {current&&current.end>current.start&&mediaDuration>0&&current.end>mediaDuration&&<p role="alert">{fr?"Cet extrait dépasse la vidéo chargée. Importe le master complet.":"This clip exceeds the loaded video. Import the full master."}</p>}
+        <div className="studio-preview-stage">
         <div className={"studio-bubble-preview format-"+format.replace(":","-")+(selectedStyle==="reel"?" studio-reel-preview":"")} style={{overflow:"hidden"}}>
           {previewUrl?<video ref={videoRef} src={previewUrl} playsInline preload="metadata"
             style={{transform:`translateX(${framing.shift*100}%) scale(${framing.zoom})`}}
@@ -552,6 +549,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
           {selectedStyle!=="reel"&&<div className="studio-bubble-video-bottom" aria-hidden="true"><b> / </b> DOMINIQUE SOUCY</div>}
           <DjOverlay event={djVisual} format={format} fr={fr}
             onAdjust={editingImage?placement=>setImageEditor({...editingImage,placement}):undefined}/>
+        </div>
         </div>
         {editingImage&&<div className="studio-dj-placement-tools">
           {editingImage.pad&&<strong>{fr?"Pad":"Pad"} · {editingImage.pad}</strong>}
@@ -671,6 +669,10 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             update({djEvents:[...(djEvents??[]),event]});
           }}/>
       </aside>}
+      {current && (<section className="studio-symbol-section studio-symbol-dock">
+          <strong>{fr?"Icônes":"Icons"}</strong>
+          <div ref={setSymbolsHost}/>
+        </section>)}
 
     </div>
 
