@@ -773,7 +773,7 @@
     inset: 0;
     z-index: 1000;
     display: grid;
-    grid-template-columns: minmax(190px, .9fr) minmax(0, 1.4fr) minmax(250px, 1fr);
+    grid-template-columns: minmax(205px, 1fr) minmax(0, 1.12fr) minmax(265px, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     gap: .65rem;
     padding: .65rem;
@@ -803,8 +803,14 @@
     overflow: auto;
   }
   .studio-fit-console > .studio-effects-side {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: minmax(0, max-content) auto;
+    align-content: start;
+    gap: .6rem;
+    padding: .6rem;
+    border: 1px solid #383c33;
+    border-radius: 9px;
+    background: #101110;
   }
   .studio-fit-console .studio-effects-panel {
     min-height: 0;
@@ -819,7 +825,13 @@
   .studio-fit-console .studio-dj-symbol-pad { max-height: 52px; }
   .studio-fit-console .studio-bubble-video-side {
     align-content: start;
-    gap: .4rem;
+    justify-items: center;
+    gap: .5rem;
+    background: #101110;
+    border: 1px solid #383c33;
+    border-radius: 9px;
+    padding: .6rem;
+    overflow-wrap: anywhere;
   }
   .studio-fit-console .studio-bubble-choice-side,
   .studio-fit-console .studio-bubble-video-side > .analysis-note {
@@ -840,4 +852,74 @@
   .studio-fit-console .studio-dj-bank { max-height: min(22dvh, 11rem); }
   .studio-fit-console .studio-dj-event-details summary,
   .studio-fit-console .studio-dj-pad-prep summary { cursor: pointer; font-size: .8rem; }
+  .studio-fit-console .studio-effects-list {
+    max-height: min(42dvh, 26rem);
+    overflow-y: auto;
+  }
+  .studio-fit-console .studio-effect-row {
+    min-width: 0;
+    padding: .25rem;
+    gap: .35rem;
+  }
+  .studio-fit-console .studio-effect-row .analysis-secondary {
+    padding: .35rem .5rem;
+  }
+  .studio-fit-console .studio-effect-toggle {
+    min-width: 0;
+    text-align: start;
+    overflow-wrap: anywhere;
+    font-size: .9rem;
+  }
+  .studio-fit-console .studio-symbol-section { margin-top: 0; }
+  .studio-fit-console .studio-dj-symbols > button {
+    width: 100%;
+    height: clamp(28px, 5.5dvh, 46px);
+    aspect-ratio: auto;
+    padding: .22rem;
+  }
+  .studio-fit-console .studio-preview-heading {
+    font-size: clamp(1.1rem, 2vw, 1.7rem);
+  }
+  .studio-fit-console .studio-transcript-controls {
+    width: min(100%, 29rem);
+    margin-inline: auto;
+  }
+  .studio-fit-console .studio-transcript-controls input { min-width: 0; }
+  .studio-fit-console .studio-dj-pad {
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: .2rem .3rem;
+    overflow: hidden;
+  }
+  .studio-fit-console .studio-dj-pad > span {
+    font-size: clamp(16px, 3.3dvh, 28px);
+    align-self: center;
+  }
+  .studio-fit-console .studio-dj-pad > b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    font: 700 clamp(10px, 1.65dvh, 14px)/1.12 var(--font-sans), sans-serif;
+  }
+  .studio-fit-console .studio-dj-load {
+    overflow: hidden;
+    padding: .35rem .55rem;
+    font-size: .8rem;
+  }
+  .studio-fit-console .studio-dj-load input {
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+  .studio-fit-console .studio-dj-place {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+  .studio-fit-console .studio-fit-toolbar > [role="status"] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }

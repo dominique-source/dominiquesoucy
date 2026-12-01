@@ -16,6 +16,11 @@ function SymbolIcon({kind}:{kind:DjSymbol}){
 type Slot = { id: string; label: string; size?: number; placement?: DjPlacement };
 
 const label:Record<DjKind,readonly [string,string]>={image:["Image","Image"],...djVisualBank,...djSoundBank};
+const padLabels: Partial<Record<DjKind, readonly [string, string]>> = {
+  basketballDribble: ["Dribble basket", "Basketball dribble"],
+  ovation: ["Ovation", "Ovation"],
+  carBrake: ["Freinage", "Car braking"],
+};
 const visualsDefault:DjVisual[]=["headline","graffiti","flash"];
 const soundsDefault:DjSound[]=["basketballDribble","ovation","carBrake"];
 type Setup={images:string[];visuals:DjVisual[];sounds:DjSound[];placement:Record<string,DjPlacement>;headline:string};
@@ -178,12 +183,13 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
       {row.map((kind,column)=>{
         const index=rowIndex*3+column, slot=slots[column];
         const name=rowIndex===0?`${label.image[fr?0:1]} 0${column+1}`:kind?label[kind][fr?0:1]:(fr?"Libre":"Empty");
+        const padName = kind ? padLabels[kind]?.[fr ? 0 : 1] ?? name : name;
         const source=kind==="image"?slot?.id:kind==="headline"?setup.headline.trim():undefined;
         const active=hit?.pad===index&&time>=hit.at&&kind!==undefined&&time<hit.at+djDuration(kind);
         return <button type="button" className={`studio-dj-pad${kind&&isDjSymbol(kind)?" studio-dj-symbol-pad":""}`} key={index} data-hit={active} aria-label={name} title={name}
           disabled={disabled||!kind||(isDjRealSound(kind)&&!available.includes(kind))||((kind==="image"||kind==="headline")&&!source)}
           onClick={()=>{if(!kind)return;setHit({pad:index,at:time});onPad(kind,source,slot&&kind==="image"?{imageSize:DEFAULT_DJ_IMAGE_SIZE,...setup.placement[slot.id]}:undefined)}}>
-          {kind&&isDjSymbol(kind)?<SymbolIcon kind={kind}/>:<>{rowIndex===0&&slot?<DjThumbnail key={slot.id} slot={slot}/>:<span aria-hidden="true">{rowIndex===0?"▧":rowIndex===1?"✦":"♪"}</span>}<b>{name}</b></>}
+          {kind&&isDjSymbol(kind)?<SymbolIcon kind={kind}/>:<>{rowIndex===0&&slot?<DjThumbnail key={slot.id} slot={slot}/>:<span aria-hidden="true">{rowIndex===0?"▧":rowIndex===1?"✦":"♪"}</span>}<b>{padName}</b></>}
         </button>;
       })}
       {openBank===section&&<div className="studio-dj-bank">
