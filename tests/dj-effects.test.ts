@@ -86,3 +86,22 @@ test("twelve graphic-only symbols are timed and included in the visual catalog",
  assert.equal(djSymbols.length,12);
  for(const kind of djSymbols){assert.ok(isDjSymbol(kind)&&djVisuals.includes(kind));assert.ok(djSymbolPaths(kind).length>0);assert.equal(djDuration(kind),2);const e=event(kind,1);assert.equal(activeDjVisual([e],2.9),e);assert.equal(activeDjVisual([e],3),undefined);}
 });
+
+test("DJ playback applies both the quiet default and explicit per-event volume", async () => {
+  const { playDjSound, DEFAULT_DJ_SOUND_VOLUME } = await import("../lib/analysis/dj-effects");
+  const applied: number[] = [];
+  const context = {
+    sampleRate: 8000,
+    createBuffer: (_channels:number, length:number) => ({getChannelData:()=>new Float32Array(length)}),
+    createGain: () => {
+      const node = {gain:{value:1}, connect:()=>applied.push(node.gain.value), disconnect(){}};
+      return node;
+    },
+    createBufferSource: () => ({connect(){}, disconnect(){}, start(){}}),
+  } as unknown as AudioContext;
+  const destination = {} as AudioNode;
+  playDjSound(context,destination,"impact");
+  playDjSound(context,destination,"impact",.6);
+  playDjSound(context,destination,"impact",0);
+  assert.deepEqual(applied,[DEFAULT_DJ_SOUND_VOLUME,.6,0]);
+});

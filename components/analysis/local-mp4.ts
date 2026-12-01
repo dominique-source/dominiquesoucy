@@ -120,7 +120,7 @@ export async function renderLocalMp4(opts:RenderOptions):Promise<Blob>{
             for(const event of opts.dj.events){
               if(event.enabled&&isDjSound(event.kind)&&event.at<=elapsed&&!heard.has(event.id)){
                 heard.add(event.id);
-                soundSources.push(playDjSound(bus.ctx,bus.output,event.kind));
+                soundSources.push(playDjSound(bus.ctx,bus.output,event.kind,event.volume));
               }
             }
           }

@@ -259,7 +259,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       if(!player.seeking&&audio?.state==="running"){
         for(const event of crossedDjSounds(djEvents??[],djPrevious.current,now)){
           if(isDjSound(event.kind)&&!djPlayed.current.has(event.id)){
-            try{playDjSound(audio,audio.destination,event.kind);}catch{setInfo(fr?"Enregistrement non chargé.":"Recording not loaded.");}
+            try{playDjSound(audio,audio.destination,event.kind,event.volume);}catch{setInfo(fr?"Enregistrement non chargé.":"Recording not loaded.");}
             djPlayed.current.add(event.id);
           }
         }
@@ -671,18 +671,19 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
               imageSize:event.imageSize,imageX:event.imageX,imageY:event.imageY,
             }});
           }}
-          onPad={(kind,source,placement)=>{
+          onSoundVolume={(id,volume)=>update({djEvents:(djEvents??[]).map(event=>event.id===id?{...event,volume}:event)})}
+          onPad={(kind,source,placement,volume)=>{
             const player=videoRef.current;
             if(!player||player.seeking)return;
             const elapsed=Math.max(0,player.currentTime-current.start);
             if(elapsed>=previewDuration)return;
             const event:DjEvent={id:crypto.randomUUID(),kind,at:Math.floor(elapsed*1000)/1000,enabled:true,
-              ...(kind==="image"?{asset:source,...placement}:kind==="headline"?{text:source}:isDjSymbol(kind)?placement??{}:{})};
+              ...(kind==="image"?{asset:source,...placement}:kind==="headline"?{text:source}:isDjSymbol(kind)?placement??{}:isDjSound(kind)?{volume}:{})};
             if(isDjSound(kind)){
               const sound=kind;
               const audio=djAudio.current??=new AudioContext();
               djPlayed.current.add(event.id);
-              void audio.resume().then(()=>preloadDjSounds(audio,[sound])).then(()=>playDjSound(audio,audio.destination,sound)).catch(()=>setInfo(fr?"Impossible de charger ce son.":"Unable to load sound."));
+              void audio.resume().then(()=>preloadDjSounds(audio,[sound])).then(()=>playDjSound(audio,audio.destination,sound,volume)).catch(()=>setInfo(fr?"Impossible de charger ce son.":"Unable to load sound."));
             }
             setPlayTime(player.currentTime);
             update({djEvents:[...(djEvents??[]),event]});

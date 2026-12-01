@@ -3,7 +3,8 @@ import recordings from "./dj-recordings.json";
 import { isDjSymbol, djSymbolPaths } from "./dj-symbols";
 export { djKinds } from "./dj-catalog";
 export type DjKind = typeof djKinds[number];
-export type DjEvent = { id: string; at: number; kind: DjKind; enabled: boolean; asset?: string; text?: string; imageSize?: number; imageX?: number; imageY?: number };
+export const DEFAULT_DJ_SOUND_VOLUME = .25;
+export type DjEvent = { volume?: number; id: string; at: number; kind: DjKind; enabled: boolean; asset?: string; text?: string; imageSize?: number; imageX?: number; imageY?: number };
 export type DjPlacement = Pick<DjEvent, "imageSize" | "imageX" | "imageY">;
 export const isDjSound = (kind: DjKind): kind is DjSound => Object.hasOwn(djSoundBank,kind);
 export const djDuration = (kind: DjKind) => kind === "image" ? 1 : kind === "headline" ? 1.2 : kind === "flash" ? .12 : isDjSymbol(kind) ? 2 : isDjRealSound(kind) ? djRealSoundBank[kind].duration : isDjSound(kind) ? .38 : .7;
@@ -124,7 +125,7 @@ export async function preloadDjSounds(ctx: BaseAudioContext, kinds: readonly DjS
     target.set(kind, await ctx.decodeAudioData(await response.arrayBuffer()));
   }));
 }
-export function playDjSound(ctx: AudioContext, destination: AudioNode, kind: DjSound) {
+export function playDjSound(ctx: AudioContext, destination: AudioNode, kind: DjSound, volume = DEFAULT_DJ_SOUND_VOLUME) {
   let cache = buffers.get(ctx);
   if (!cache) { cache = new Map(); buffers.set(ctx,cache); }
   let buffer = cache.get(kind);
@@ -153,8 +154,13 @@ export function playDjSound(ctx: AudioContext, destination: AudioNode, kind: DjS
     }
     cache.set(kind,buffer);
   }
-  const source=ctx.createBufferSource();source.buffer=buffer;source.connect(destination);
-  source.onended=()=>source.disconnect();
+  const source = ctx.createBufferSource();
+  const gain = ctx.createGain();
+  gain.gain.value = Math.max(0, Math.min(1, volume));
+  source.buffer = buffer;
+  source.connect(gain);
+  gain.connect(destination);
+  source.onended = () => { source.disconnect(); gain.disconnect(); };
   source.start();
   return source;
 }

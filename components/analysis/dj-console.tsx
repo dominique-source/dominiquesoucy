@@ -3,9 +3,9 @@
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { saveDjImage, getDjImage, prepareDjImage } from "@/lib/analysis/dj-images";
-import { type DjEvent, type DjKind, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE, djDuration, playDjSound, preloadDjSounds, djAudioManifest } from "@/lib/analysis/dj-effects";
+import { type DjEvent, type DjKind, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE, DEFAULT_DJ_SOUND_VOLUME, isDjSound, djDuration, playDjSound, preloadDjSounds, djAudioManifest } from "@/lib/analysis/dj-effects";
 
-import { djVisualBank, djSoundBank, djVisuals, isDjRealSound, djRealSoundBank, djRealSounds, type DjVisual, type DjSound } from "@/lib/analysis/dj-catalog";
+import { djVisualBank, djSoundBank, djVisuals, isDjRealSound, djRealSoundBank, djRealSounds, type DjVisual, type DjSound, type DjRealSound } from "@/lib/analysis/dj-catalog";
 
 import { djSymbols, isDjSymbol, djSymbolPaths, type DjSymbol } from "@/lib/analysis/dj-symbols";
 
@@ -23,7 +23,7 @@ const padLabels: Partial<Record<DjKind, readonly [string, string]>> = {
 };
 const visualsDefault:DjVisual[]=["headline","graffiti","flash"];
 const soundsDefault:DjSound[]=["basketballDribble","ovation","carBrake"];
-type Setup={images:string[];visuals:DjVisual[];sounds:DjSound[];placement:Record<string,DjPlacement>;headline:string};
+type Setup={volumes:Partial<Record<DjRealSound,number>>;images:string[];visuals:DjVisual[];sounds:DjSound[];placement:Record<string,DjPlacement>;headline:string};
 
 function savedSlots(key:string): Slot[] {
   try { return JSON.parse(localStorage.getItem(key)||"[]") as Slot[]; }
@@ -34,7 +34,7 @@ function loadSetup(key:string,legacy:Slot[]):Setup {
   const fallback:Setup={
     images:legacy.slice(0,3).map(slot=>slot.id),visuals:visualsDefault,sounds:soundsDefault,
     placement:Object.fromEntries(legacy.map(slot=>[slot.id,{imageSize:slot.size??DEFAULT_DJ_IMAGE_SIZE,...slot.placement}])),
-    headline:"",
+    headline:"", volumes:{},
   };
   try {
     const saved=JSON.parse(localStorage.getItem(key)||"null") as Partial<Setup>|null;
@@ -48,6 +48,10 @@ function loadSetup(key:string,legacy:Slot[]):Setup {
       images:Array.isArray(saved.images)?saved.images.filter(id=>typeof id==="string").slice(0,3):fallback.images,
       visuals:Array.isArray(saved.visuals)?saved.visuals.filter(kind=>djVisuals.includes(kind)).slice(0,3):fallback.visuals,
       sounds,
+      volumes:Object.fromEntries(djRealSounds.flatMap(kind => {
+        const volume = saved.volumes?.[kind];
+        return typeof volume === "number" && volume >= 0 && volume <= 1 ? [[kind,volume]] : [];
+      })),
       placement:saved.placement&&typeof saved.placement==="object"?saved.placement:fallback.placement,
       headline:typeof saved.headline==="string"?saved.headline.slice(0,60):"",
     };
@@ -73,12 +77,13 @@ function DjThumbnail({ slot }: { slot: Slot }) {
   return url ? <img src={url} alt="" title={slot.label}/> : <span aria-hidden="true">▧</span>;
 }
 
-export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, disabled, onPad, onToggle, onDelete, onSeek, onResize, onPlaceImage, onEditEvent, onSymbolPlacement, symbolsHost }: {
+export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, disabled, onPad, onToggle, onDelete, onSeek, onResize, onPlaceImage, onEditEvent, onSymbolPlacement, onSoundVolume, symbolsHost }: {
   fr:boolean;projectId:string;capsuleId:string;time:number;formatTime:(time:number)=>string;
-  events:readonly DjEvent[];disabled:boolean;onPad:(kind:DjKind,source?:string,placement?:DjPlacement)=>void;
+  events:readonly DjEvent[];disabled:boolean;onPad:(kind:DjKind,source?:string,placement?:DjPlacement,volume?:number)=>void;
   onToggle:(id:string)=>void;onDelete:(id:string)=>void;onSeek:(time:number)=>void;onResize:(id:string,size:number)=>void;
   onPlaceImage:(asset:string,placement:DjPlacement,pad:string,save:(placement:DjPlacement)=>boolean)=>void;
   onEditEvent:(event:DjEvent,pad?:string,save?:(placement:DjPlacement)=>boolean)=>void;
+  onSoundVolume:(id:string,volume:number)=>void;
   symbolsHost: HTMLElement | null;
   onSymbolPlacement:(id:string,placement:DjPlacement)=>void;
 }) {
@@ -124,6 +129,15 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
     const current=loadSetup(setupKey,savedSlots(legacyKey));
     return saveSetup({...current,placement:{...current.placement,[id]:placement}});
   };
+
+  const volumeFor = (kind: DjRealSound) => setup.volumes[kind] ?? DEFAULT_DJ_SOUND_VOLUME;
+  const volumeSlider = (name:string, volume:number, onChange:(volume:number)=>void) => (
+    <label className="studio-dj-volume">
+      <span>{Math.round(volume*100)} %</span>
+      <input type="range" min={0} max={100} step={1} value={Math.round(volume*100)}
+        aria-label={`Volume · ${name}`} onChange={event=>onChange(Number(event.currentTarget.value)/100)}/>
+    </label>
+  );
 
   const symbols = <div className="studio-dj-symbols" role="group" aria-label={fr?"Signes visuels":"Visual symbols"}>
       {djSymbols.map(kind=><button key={kind} type="button" className="studio-dj-symbol-pad" title={label[kind][fr?0:1]} aria-label={label[kind][fr?0:1]} disabled={disabled}
@@ -193,10 +207,14 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
         const active=hit?.pad===index&&time>=hit.at&&kind!==undefined&&time<hit.at+djDuration(kind);
         return <button type="button" className={`studio-dj-pad${kind&&isDjSymbol(kind)?" studio-dj-symbol-pad":""}`} key={index} data-hit={active} aria-label={name} title={name}
           disabled={disabled||!kind||(isDjRealSound(kind)&&!available.includes(kind))||((kind==="image"||kind==="headline")&&!source)}
-          onClick={()=>{if(!kind)return;setHit({pad:index,at:time});onPad(kind,source,slot&&kind==="image"?{imageSize:DEFAULT_DJ_IMAGE_SIZE,...setup.placement[slot.id]}:undefined)}}>
+          onClick={()=>{if(!kind)return;setHit({pad:index,at:time});onPad(kind,source,slot&&kind==="image"?{imageSize:DEFAULT_DJ_IMAGE_SIZE,...setup.placement[slot.id]}:undefined,isDjRealSound(kind)?volumeFor(kind):undefined)}}>
           {kind&&isDjSymbol(kind)?<SymbolIcon kind={kind}/>:<>{rowIndex===0&&slot?<DjThumbnail key={slot.id} slot={slot}/>:<span aria-hidden="true">{rowIndex===0?"▧":rowIndex===1?"✦":"♪"}</span>}<b>{padName}</b></>}
         </button>;
       })}
+      {section==="sounds"&&row.map((kind,column)=><div key={column} className="studio-dj-pad-volume">
+        {kind&&isDjRealSound(kind)&&volumeSlider(label[kind][fr?0:1],volumeFor(kind),
+          volume=>saveSetup({...setup,volumes:{...setup.volumes,[kind]:volume}}))}
+      </div>)}
       {openBank===section&&<div className="studio-dj-bank">
         {section!=="sounds"&&<p>{fr?"Choisis jusqu’à trois éléments.":"Choose up to three items."}</p>}
         {section==="images"&&bank.map(item=><button type="button" key={item.id} aria-pressed={setup.images.includes(item.id)}
@@ -213,7 +231,7 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
           <p>{fr?"Choisis jusqu’à trois bruitages.":"Choose up to three recordings."}</p>
           {djRealSounds.map(kind=><div className="studio-dj-sound-option" key={kind}>
             <button type="button" aria-pressed={setup.sounds.includes(kind)} disabled={!available.includes(kind)||(setup.sounds.length>=3&&!setup.sounds.includes(kind))} onClick={()=>saveSetup({...setup,sounds:toggleChoice(setup.sounds,kind)})}>{label[kind][fr?0:1]} · {djRealSoundBank[kind].duration} s</button>
-            <button type="button" disabled={!available.includes(kind)} aria-label={fr?`Écouter ${label[kind][0]}`:`Preview ${label[kind][1]}`} onClick={()=>{const audio=sampleAudio.current??=new AudioContext();setAudioError("");void audio.resume().then(()=>preloadDjSounds(audio,[kind])).then(()=>playDjSound(audio,audio.destination,kind)).catch(()=>setAudioError(fr?"Impossible de charger ce son.":"Unable to load sound."));}}>{available.includes(kind)?"▶":"—"}</button>
+            <button type="button" disabled={!available.includes(kind)} aria-label={fr?`Écouter ${label[kind][0]}`:`Preview ${label[kind][1]}`} onClick={()=>{const audio=sampleAudio.current??=new AudioContext();setAudioError("");void audio.resume().then(()=>preloadDjSounds(audio,[kind])).then(()=>playDjSound(audio,audio.destination,kind,volumeFor(kind))).catch(()=>setAudioError(fr?"Impossible de charger ce son.":"Unable to load sound."));}}>{available.includes(kind)?"▶":"—"}</button>
           </div>)}
         </>}
       </div>}
@@ -229,6 +247,8 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
           {isDjSymbol(event.kind)?<span className="studio-dj-event-symbol" title={label[event.kind][fr?0:1]} aria-label={label[event.kind][fr?0:1]}><SymbolIcon kind={event.kind}/></span>:event.kind==="image" ? bank.find(slot=>slot.id===event.asset)?.label??label.image[fr?0:1] : label[event.kind][fr?0:1]}
         </button>
         <button type="button" aria-label={fr?"Supprimer l’effet":"Delete effect"} onClick={()=>onDelete(event.id)}>×</button>
+        {isDjSound(event.kind)&&volumeSlider(label[event.kind][fr?0:1],event.volume??DEFAULT_DJ_SOUND_VOLUME,
+          volume=>onSoundVolume(event.id,volume))}
         {isDjSymbol(event.kind)&&<details className="studio-dj-symbol-controls">
           <summary>{fr?"Position et taille":"Position and size"}</summary>
           {([["imageSize",fr?"Taille":"Size",event.imageSize??30,15,100],["imageX",fr?"Horizontal":"Horizontal",Math.round((event.imageX??.95)*100),0,100],["imageY",fr?"Vertical":"Vertical",Math.round((event.imageY??.12)*100),0,100]] as const).map(([key,name,value,min,max])=><label key={key}>{name}
