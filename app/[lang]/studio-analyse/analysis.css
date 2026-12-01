@@ -754,3 +754,90 @@
 .studio-dj-symbol-controls {grid-column:1/-1;font-size:.75rem;}
 .studio-dj-symbol-controls label {display:flex;justify-content:space-between;align-items:center;gap:.4rem;}
 .studio-dj-symbol-controls input {width:62%;}
+
+.studio-symbol-section {
+  display: grid;
+  gap: .4rem;
+  margin-top: .65rem;
+}
+.studio-fit-toolbar,
+.studio-fit-open {
+  display: none;
+}
+
+@media (min-width: 921px) and (min-height: 540px) {
+  .studio-fit-open { display: inline-flex; }
+  body:has(.studio-fit-console) { overflow: hidden; }
+  .studio-bubble-lab-grid.studio-fit-console:has(> .studio-dj-side) {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    grid-template-columns: minmax(190px, .9fr) minmax(0, 1.4fr) minmax(250px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: .65rem;
+    padding: .65rem;
+    background: #0a0a0a;
+    color: #f4f4ef;
+  }
+  .studio-fit-toolbar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+  }
+  .studio-fit-toolbar select {
+    min-width: 0;
+    max-width: 52%;
+    color: inherit;
+    background: #1b1c18;
+    border: 1px solid #787d71;
+    border-radius: 6px;
+    padding: .5rem;
+  }
+  .studio-fit-console > aside,
+  .studio-fit-console > .studio-bubble-video-side {
+    min-height: 0;
+    height: 100%;
+    overflow: auto;
+  }
+  .studio-fit-console > .studio-effects-side {
+    display: flex;
+    flex-direction: column;
+  }
+  .studio-fit-console .studio-effects-panel {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .studio-fit-console .studio-effects-list {
+    max-height: none;
+    min-height: 0;
+  }
+  .studio-fit-console .studio-dj-symbols { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .studio-fit-console .studio-dj-symbol-pad { max-height: 52px; }
+  .studio-fit-console .studio-bubble-video-side {
+    align-content: start;
+    gap: .4rem;
+  }
+  .studio-fit-console .studio-bubble-choice-side,
+  .studio-fit-console .studio-bubble-video-side > .analysis-note {
+    display: none;
+  }
+  .studio-fit-console .studio-bubble-preview {
+    --preview-room: min(58dvh, calc(100dvh - 235px), 570px);
+    width: min(100%, calc(var(--preview-room) * 16 / 9));
+    margin-inline: auto;
+  }
+  .studio-fit-console .studio-bubble-preview.format-9-16 { width: min(100%, calc(var(--preview-room) * 9 / 16)); }
+  .studio-fit-console .studio-bubble-preview.format-1-1 { width: min(100%, var(--preview-room)); }
+  .studio-fit-console .studio-dj { position: relative; gap: .35rem; }
+  .studio-fit-console .studio-dj-pad {
+    aspect-ratio: auto;
+    height: clamp(42px, 9dvh, 82px);
+  }
+  .studio-fit-console .studio-dj-bank { max-height: min(22dvh, 11rem); }
+  .studio-fit-console .studio-dj-event-details summary,
+  .studio-fit-console .studio-dj-pad-prep summary { cursor: pointer; font-size: .8rem; }
+}

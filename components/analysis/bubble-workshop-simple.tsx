@@ -122,6 +122,8 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const fr=lang==="fr";
   const capsules=project.capsules;
   const current=capsules.find(c=>c.id===project.selectedCapsuleId)||capsules[0];
+  const [fitConsole, setFitConsole] = useState(true);
+  const [symbolsHost, setSymbolsHost] = useState<HTMLDivElement | null>(null);
   const [effectKind,setEffectKind]=useState<CapsuleEffect["kind"]>("zoom-in");
   const effectsList=useRef<HTMLDivElement>(null);
   const freezeCanvas=useRef<HTMLCanvasElement>(null);
@@ -163,8 +165,11 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
     return()=>URL.revokeObjectURL(url);
   },[journalistPhoto]);
   const editBubble=()=>{
-    editorRef.current?.scrollIntoView({behavior:"smooth",block:"center"});
-    editorRef.current?.focus();
+    setFitConsole(false);
+    requestAnimationFrame(() => {
+      editorRef.current?.scrollIntoView({behavior:"smooth",block:"center"});
+      editorRef.current?.focus();
+    });
   };
 
   useEffect(()=>{
@@ -431,7 +436,20 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         onClick={generate}>{fr?"+ AJOUTER LES PROPOSITIONS MANQUANTES":"+ ADD MISSING SUGGESTIONS"}</button>}
     </div>}
 
-    <div className="studio-bubble-lab-grid">
+    {current && !fitConsole && <button type="button" className="analysis-secondary studio-fit-open"
+      onClick={() => setFitConsole(true)}>{fr?"Ouvrir la console plein écran":"Open full-screen console"}</button>}
+    <div className={`studio-bubble-lab-grid${view === "editing" && current && fitConsole ? " studio-fit-console" : ""}`}
+      onKeyDown={event => { if (event.key === "Escape" && fitConsole) setFitConsole(false); }}>
+        {current && fitConsole && <header className="studio-fit-toolbar">
+          <select aria-label={fr?"Choisir une capsule":"Choose a clip"} value={current.id}
+            onChange={event => onChange({selectedCapsuleId: event.currentTarget.value})}>
+            {capsules.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+          </select>
+          {!!info && <span role="status">{info}</span>}
+          <button type="button" className="analysis-secondary" onClick={() => setFitConsole(false)}>
+            {fr?"Retour à l’atelier":"Back to workshop"}
+          </button>
+        </header>}
         {current&&<aside className="studio-effects-side"><section className="studio-effects-panel" aria-label={fr?"Effets de la capsule":"Clip effects"}>
           <strong>{fr?"EFFETS DE LA CAPSULE":"CLIP EFFECTS"}</strong>
           <details className="studio-effect-manual"><summary>{fr?"Ajout manuel":"Manual effects"}</summary>
@@ -477,6 +495,10 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
               </select>}
             </div>;
           })}</div>
+        </section>
+        <section className="studio-symbol-section">
+          <strong>{fr?"Icônes":"Icons"}</strong>
+          <div ref={setSymbolsHost}/>
         </section>
         </aside>}
       <div className="studio-bubble-video-side">
@@ -611,7 +633,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       </div>
       {current&&<aside className="studio-dj-side">
         <DjConsole key={`${project.id}:${current.id}`} fr={fr} projectId={project.id} capsuleId={current.id} time={previewElapsed}
-          formatTime={clipTime} events={djEvents??[]} disabled={!!editingImage||!previewDuration||previewElapsed>=previewDuration||(djEvents?.length??0)>=80}
+          symbolsHost={symbolsHost} formatTime={clipTime} events={djEvents??[]} disabled={!!editingImage||!previewDuration||previewElapsed>=previewDuration||(djEvents?.length??0)>=80}
           onSeek={seekDj}
           onToggle={id=>update({djEvents:(djEvents??[]).map(event=>event.id===id?{...event,enabled:!event.enabled}:event)})}
           onDelete={id=>update({djEvents:(djEvents??[]).filter(event=>event.id!==id)})}

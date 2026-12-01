@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { saveDjImage, getDjImage, prepareDjImage } from "@/lib/analysis/dj-images";
 import { type DjEvent, type DjKind, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE, djDuration, playDjSound, preloadDjSounds, djAudioManifest } from "@/lib/analysis/dj-effects";
@@ -62,12 +63,13 @@ function DjThumbnail({ slot }: { slot: Slot }) {
   return url ? <img src={url} alt="" title={slot.label}/> : <span aria-hidden="true">▧</span>;
 }
 
-export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, disabled, onPad, onToggle, onDelete, onSeek, onResize, onPlaceImage, onEditEvent, onSymbolPlacement }: {
+export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, disabled, onPad, onToggle, onDelete, onSeek, onResize, onPlaceImage, onEditEvent, onSymbolPlacement, symbolsHost }: {
   fr:boolean;projectId:string;capsuleId:string;time:number;formatTime:(time:number)=>string;
   events:readonly DjEvent[];disabled:boolean;onPad:(kind:DjKind,source?:string,placement?:DjPlacement)=>void;
   onToggle:(id:string)=>void;onDelete:(id:string)=>void;onSeek:(time:number)=>void;onResize:(id:string,size:number)=>void;
   onPlaceImage:(asset:string,placement:DjPlacement,pad:string,save:(placement:DjPlacement)=>boolean)=>void;
   onEditEvent:(event:DjEvent,pad?:string,save?:(placement:DjPlacement)=>boolean)=>void;
+  symbolsHost: HTMLElement | null;
   onSymbolPlacement:(id:string,placement:DjPlacement)=>void;
 }) {
   const legacyKey=`dom-soucy-dj-pads:${projectId}`;
@@ -113,6 +115,12 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
     return saveSetup({...current,placement:{...current.placement,[id]:placement}});
   };
 
+  const symbols = <div className="studio-dj-symbols" role="group" aria-label={fr?"Signes visuels":"Visual symbols"}>
+      {djSymbols.map(kind=><button key={kind} type="button" className="studio-dj-symbol-pad" title={label[kind][fr?0:1]} aria-label={label[kind][fr?0:1]} disabled={disabled}
+        data-hit={symbolHit?.kind===kind&&time>=symbolHit.at&&time<symbolHit.at+djDuration(kind)}
+        onClick={()=>{setSymbolHit({kind,at:time});onPad(kind,undefined,{imageSize:30,imageX:.95,imageY:.12});}}><SymbolIcon kind={kind}/></button>)}
+    </div>;
+
   return <section className="studio-dj" aria-label={fr?"Console DJ":"DJ console"}>
     <header className="studio-dj-header">
       <strong>{fr?"CONSOLE DJ":"DJ CONSOLE"}</strong><output>{formatTime(time)}</output>
@@ -142,8 +150,8 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
         }}/>
     </label>
     {error&&<p role="alert">{fr?"Impossible de préparer ces images.":"Could not prepare these images."}</p>}
-    {!!slots.some(Boolean)&&<div className="studio-dj-pad-prep">
-      <strong>{fr?"Placement des images":"Image placement"}</strong>
+    {!!slots.some(Boolean)&&<details className="studio-dj-pad-prep">
+      <summary>{fr?"Placement des images":"Image placement"}</summary>
       {slots.map((slot,i)=>{
         if(!slot)return null;
         const pad=`${label.image[fr?0:1]} 0${i+1}`;
@@ -154,7 +162,7 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
           {setup.placement[slot.id]&&<small>{fr?"✓ Placement enregistré":"✓ Placement saved"}</small>}
         </button>;
       })}
-    </div>}
+    </details>}
     {setup.visuals.includes("headline")&&<input className="studio-dj-headline" type="text" maxLength={60}
       value={setup.headline} onChange={e=>saveSetup({...setup,headline:e.currentTarget.value})}
       aria-label={fr?"Texte choc":"Headline text"} placeholder={fr?"Ton texte choc":"Your headline"}/>}
@@ -211,11 +219,8 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
         </>}
       </div>}
     </div>})}
-    <div className="studio-dj-symbols" role="group" aria-label={fr?"Signes visuels":"Visual symbols"}>
-      {djSymbols.map(kind=><button key={kind} type="button" className="studio-dj-symbol-pad" title={label[kind][fr?0:1]} aria-label={label[kind][fr?0:1]} disabled={disabled}
-        data-hit={symbolHit?.kind===kind&&time>=symbolHit.at&&time<symbolHit.at+djDuration(kind)}
-        onClick={()=>{setSymbolHit({kind,at:time});onPad(kind,undefined,{imageSize:30,imageX:.95,imageY:.12});}}><SymbolIcon kind={kind}/></button>)}
-    </div>
+    {symbolsHost ? createPortal(symbols, symbolsHost) : symbols}
+    {!!events.length && <details className="studio-dj-event-details"><summary>{fr?"Événements DJ":"DJ events"} · {events.length}</summary>
     <div className="studio-dj-events">
       {[...events].sort((a,b)=>a.at-b.at).map(event=>{
         const index=slots.findIndex(slot=>slot?.id===event.asset);
@@ -246,5 +251,6 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
         </label>}
       </div>;})}
     </div>
+    </details>}
   </section>;
 }
