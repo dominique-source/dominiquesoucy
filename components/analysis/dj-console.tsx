@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { saveDjImage, getDjImage, prepareDjImage } from "@/lib/analysis/dj-images";
 import { type DjEvent, type DjKind, type DjPlacement, DEFAULT_DJ_IMAGE_SIZE, djDuration, playDjSound, preloadDjSounds, djAudioManifest } from "@/lib/analysis/dj-effects";
 
-import { djVisualBank, djSoundBank, djVisuals, djSounds, djLegacySounds, isDjRealSound, djRealSoundBank, djRealSounds, type DjVisual, type DjSound } from "@/lib/analysis/dj-catalog";
+import { djVisualBank, djSoundBank, djVisuals, isDjRealSound, djRealSoundBank, djRealSounds, type DjVisual, type DjSound } from "@/lib/analysis/dj-catalog";
 
 import { djSymbols, isDjSymbol, djSymbolPaths, type DjSymbol } from "@/lib/analysis/dj-symbols";
 
@@ -39,10 +39,15 @@ function loadSetup(key:string,legacy:Slot[]):Setup {
   try {
     const saved=JSON.parse(localStorage.getItem(key)||"null") as Partial<Setup>|null;
     if(!saved)return fallback;
+    const storedSounds = Array.isArray(saved.sounds) ? saved.sounds.slice(0, 3) : fallback.sounds;
+    const recordedSounds = storedSounds.filter(isDjRealSound);
+    const sounds = recordedSounds.length === storedSounds.length
+      ? recordedSounds
+      : [...new Set([...recordedSounds, ...soundsDefault])].slice(0, storedSounds.length);
     return {
       images:Array.isArray(saved.images)?saved.images.filter(id=>typeof id==="string").slice(0,3):fallback.images,
       visuals:Array.isArray(saved.visuals)?saved.visuals.filter(kind=>djVisuals.includes(kind)).slice(0,3):fallback.visuals,
-      sounds:Array.isArray(saved.sounds)?(saved.sounds.join(",")==="impact,woosh,piw"?soundsDefault:saved.sounds.filter(kind=>djSounds.includes(kind)).slice(0,3)):fallback.sounds,
+      sounds,
       placement:saved.placement&&typeof saved.placement==="object"?saved.placement:fallback.placement,
       headline:typeof saved.headline==="string"?saved.headline.slice(0,60):"",
     };
@@ -203,25 +208,13 @@ export function DjConsole({ fr, projectId, capsuleId, time, formatTime, events, 
           disabled={setup.visuals.length>=3&&!setup.visuals.includes(kind)}
           onClick={()=>saveSetup({...setup,visuals:toggleChoice(setup.visuals,kind)})}>{label[kind][fr?0:1]}</button>)}
         {section==="sounds"&&<>
-          <p>{available.length}/35 · {fr?"bruitages générés disponibles":"generated effects available"}</p>
+          <p>{available.length}/35 · {fr?"bruitages enregistrés":"recorded effects"}</p>
           {audioError&&<p role="alert">{audioError}</p>}
-          <p>{fr?"Choisis jusqu’à trois sons. Les bruitages sont générés dans le Studio.":"Choose up to three sounds. Effects are generated in the Studio."}</p>
+          <p>{fr?"Choisis jusqu’à trois bruitages.":"Choose up to three recordings."}</p>
           {djRealSounds.map(kind=><div className="studio-dj-sound-option" key={kind}>
             <button type="button" aria-pressed={setup.sounds.includes(kind)} disabled={!available.includes(kind)||(setup.sounds.length>=3&&!setup.sounds.includes(kind))} onClick={()=>saveSetup({...setup,sounds:toggleChoice(setup.sounds,kind)})}>{label[kind][fr?0:1]} · {djRealSoundBank[kind].duration} s</button>
             <button type="button" disabled={!available.includes(kind)} aria-label={fr?`Écouter ${label[kind][0]}`:`Preview ${label[kind][1]}`} onClick={()=>{const audio=sampleAudio.current??=new AudioContext();setAudioError("");void audio.resume().then(()=>preloadDjSounds(audio,[kind])).then(()=>playDjSound(audio,audio.destination,kind)).catch(()=>setAudioError(fr?"Impossible de charger ce son.":"Unable to load sound."));}}>{available.includes(kind)?"▶":"—"}</button>
           </div>)}
-          <details><summary>{fr?"Anciens sons (compatibilité)":"Legacy sounds (compatibility)"}</summary>
-          <p>{fr?"Choisis jusqu’à trois éléments.":"Choose up to three items."}</p>
-          {djLegacySounds.map(kind=><div className="studio-dj-sound-option" key={kind}>
-          <button type="button" aria-pressed={setup.sounds.includes(kind)}
-            disabled={setup.sounds.length>=3&&!setup.sounds.includes(kind)}
-            onClick={()=>saveSetup({...setup,sounds:toggleChoice(setup.sounds,kind)})}>{label[kind][fr?0:1]}</button>
-          <button type="button" aria-label={fr?`Écouter ${label[kind][0]}`:`Preview ${label[kind][1]}`} onClick={()=>{
-            const audio=sampleAudio.current??=new AudioContext();
-            void audio.resume().then(()=>playDjSound(audio,audio.destination,kind)).catch(()=>{});
-          }}>▶</button>
-        </div>)}
-          </details>
         </>}
       </div>}
     </div>})}

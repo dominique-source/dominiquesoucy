@@ -61,13 +61,23 @@ test("editorial recording catalog has 35 unique bilingual sound names", async ()
 });
 
 
-test("all 35 generated sounds are distinct, deterministic, audible and peak limited", async()=>{
- const {djRealSounds,djRealSoundBank}=await import("../lib/analysis/dj-catalog");
- const {generateDjSamples}=await import("../lib/analysis/dj-generated");
- const hashes=new Set<string>();
- for(const kind of djRealSounds){const rate=16000,a=generateDjSamples(kind,rate);assert.equal(a.length,rate*djRealSoundBank[kind].duration);let peak=0,energy=0;for(const v of a){assert.ok(Number.isFinite(v));peak=Math.max(peak,Math.abs(v));energy+=v*v;}assert.ok(peak>.2&&peak<.47);assert.ok(energy/a.length>1e-5);assert.equal(a[0],0);assert.equal(a.at(-1),0);const hash=Array.from(a.filter((_,i)=>i%733===0)).join(",");assert.ok(!hashes.has(hash));hashes.add(hash);assert.deepEqual(a,generateDjSamples(kind,rate));}
+test("all 35 editorial pads have distinct bundled recordings and CC0 sources", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { createHash } = await import("node:crypto");
+  const { djRealSounds } = await import("../lib/analysis/dj-catalog");
+  const { djAudioManifest } = await import("../lib/analysis/dj-effects");
+  const manifest = await djAudioManifest();
+  const hashes = new Set<string>();
+  for (const kind of djRealSounds) {
+    const bytes = await readFile(new URL(`../public/assets/dj-recordings/${kind}.mp3`, import.meta.url));
+    assert.ok(bytes.length > 1000);
+    assert.equal(bytes.subarray(0, 3).toString(), "ID3");
+    assert.match(manifest[kind].source, /^https:\/\/freesound\.org\//);
+    assert.equal(manifest[kind].license, "https://creativecommons.org/publicdomain/zero/1.0/");
+    hashes.add(createHash("sha256").update(bytes).digest("hex"));
+  }
+  assert.equal(hashes.size, djRealSounds.length);
 });
-
 
 test("twelve graphic-only symbols are timed and included in the visual catalog",async()=>{
  const {djSymbols,djSymbolPaths,isDjSymbol}=await import("../lib/analysis/dj-symbols");

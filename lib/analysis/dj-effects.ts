@@ -1,5 +1,5 @@
 import { djKinds, djSoundBank, djRealSoundBank, isDjRealSound, type DjSound, type DjVisual } from "./dj-catalog";
-import { generateDjSamples } from "./dj-generated";
+import recordings from "./dj-recordings.json";
 import { isDjSymbol, djSymbolPaths } from "./dj-symbols";
 export { djKinds } from "./dj-catalog";
 export type DjKind = typeof djKinds[number];
@@ -107,25 +107,29 @@ const soundTone:Partial<Record<DjSound,[number,number,number,number]>>={
 // Short, original synthesized accents. The same samples feed preview and MP4.
 const buffers = new WeakMap<BaseAudioContext, Map<DjSound, AudioBuffer>>();
 export async function djAudioManifest():Promise<Record<string,{source:string;license:string}>> {
-  return Object.fromEntries(Object.keys(djRealSoundBank).map(kind=>[kind,{source:"Studio procedural Foley",license:"Original generated audio"}]));
+  return recordings;
 }
-function generatedBuffer(ctx:BaseAudioContext,kind: keyof typeof djRealSoundBank){
-  const data=generateDjSamples(kind,ctx.sampleRate);
-  const buffer=ctx.createBuffer(1,data.length,ctx.sampleRate);
-  buffer.getChannelData(0).set(data);
-  return buffer;
-}
-export async function preloadDjSounds(ctx:BaseAudioContext,kinds:readonly DjSound[]){
-  let cache=buffers.get(ctx);if(!cache){cache=new Map();buffers.set(ctx,cache);}
-  for(const kind of new Set(kinds.filter(isDjRealSound)))if(!cache.has(kind))cache.set(kind,generatedBuffer(ctx,kind));
+
+export async function preloadDjSounds(ctx: BaseAudioContext, kinds: readonly DjSound[]) {
+  let cache = buffers.get(ctx);
+  if (!cache) {
+    cache = new Map();
+    buffers.set(ctx, cache);
+  }
+  const target = cache;
+  await Promise.all([...new Set(kinds.filter(isDjRealSound))].map(async kind => {
+    if (target.has(kind)) return;
+    const response = await fetch(`/assets/dj-recordings/${kind}.mp3`);
+    if (!response.ok) throw new Error(`DJ recording unavailable: ${kind}`);
+    target.set(kind, await ctx.decodeAudioData(await response.arrayBuffer()));
+  }));
 }
 export function playDjSound(ctx: AudioContext, destination: AudioNode, kind: DjSound) {
   let cache = buffers.get(ctx);
   if (!cache) { cache = new Map(); buffers.set(ctx,cache); }
   let buffer = cache.get(kind);
   if (!buffer) {
-    if(isDjRealSound(kind)) { buffer=generatedBuffer(ctx,kind); cache.set(kind,buffer); }
-    else {
+    if (isDjRealSound(kind)) throw new Error(`DJ recording not preloaded: ${kind}`);
     buffer = ctx.createBuffer(1,Math.ceil(ctx.sampleRate*djDuration(kind)),ctx.sampleRate);
     const samples = buffer.getChannelData(0);
     let seed = 8279, low = 0;
@@ -148,7 +152,6 @@ export function playDjSound(ctx: AudioContext, destination: AudioNode, kind: DjS
         : .22*Math.sin(2*Math.PI*(970*t-1120*t*t))*Math.exp(-9*t)*Math.min(1,p*90);
     }
     cache.set(kind,buffer);
-    }
   }
   const source=ctx.createBufferSource();source.buffer=buffer;source.connect(destination);
   source.onended=()=>source.disconnect();
