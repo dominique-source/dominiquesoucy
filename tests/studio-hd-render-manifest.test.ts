@@ -47,3 +47,11 @@ test("Reject empty timecodes, invalid bounds and clips longer than ten minutes",
   assert.throws(()=>buildHdRenderManifest(project,{...capsule,end:601},{transparentForeground:false,reporterPortrait:false}),/INVALID_CAPSULE_TIMECODES/);
   assert.throws(()=>buildHdRenderManifest({...project,timeline:{...project.timeline,duration:2000}},{...capsule,end:900},{transparentForeground:false,reporterPortrait:false}),/INVALID_CAPSULE_TIMECODES/);
 });
+
+test("Manifest carries video overlays independently of the selected bubble style", () => {
+  const {project,capsule}=fixture();
+  const layers={brand:false,live:true,name:false,bubble:false};
+  const manifest=buildHdRenderManifest(project,{...capsule,layers},{transparentForeground:false,reporterPortrait:false});
+  assert.deepEqual(manifest.layers,layers);
+  assert.equal(manifest.style,"journalist");
+});

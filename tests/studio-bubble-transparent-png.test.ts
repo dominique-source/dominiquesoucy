@@ -16,7 +16,7 @@ test("Standalone PNG canvas renders transparent alpha outside the bubble, at vid
 test("PNG export independent of AI timing and HD JSON renderer",()=>{
   const ui=readFileSync("components/analysis/bubble-workshop-simple.tsx","utf8");
   assert.ok(ui.includes("exportTransparentPng"));
-  assert.ok(ui.includes('disabled={!textValid||exportingPng}'));
+  assert.ok(ui.includes('disabled={!hasBubbleText(current,true)||exportingPng}'));
   assert.ok(ui.includes("TÉLÉCHARGER LA BULLE EN PNG TRANSPARENT"));
   assert.ok(ui.includes("RENDU VIDÉO HD AUTOMATISÉ (AVANCÉ)"));
   assert.ok(ui.includes("journalistPhoto"));
