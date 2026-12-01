@@ -967,3 +967,25 @@
     white-space: nowrap;
   }
 }
+
+.studio-bubble-video-top > span { margin-inline-start: auto; }
+.studio-capsule-layers {
+  min-width: 0;
+  border: 1px solid #383c33;
+  border-radius: 7px;
+  padding: .5rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .3rem;
+  font-size: .82rem;
+}
+.studio-capsule-layers legend { padding-inline: .35rem; font-weight: 700; }
+.studio-capsule-layers label {
+  display: flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+  gap: .4rem;
+  cursor: pointer;
+  min-height: 30px;
+}
+.studio-capsule-layers input { accent-color: #ccff00; }

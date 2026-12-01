@@ -1,3 +1,4 @@
+import type { CapsuleLayers } from "@/lib/analysis/project";
 import { REEL_SAFE_BOTTOM } from "@/lib/analysis/reel-signature";
 import { capsuleEffectFrame, type CapsuleEffect } from "@/lib/analysis/capsule-effects";
 import type { StudioProject } from "@/lib/analysis/project";
@@ -59,7 +60,7 @@ export function drawGraphicBreak(ctx:CanvasRenderingContext2D,w:number,h:number,
  const size=Math.round(Math.min(w*.14,h*.18));ctx.font=`900 italic ${size}px Impact,Arial,sans-serif`;const rows=lines(ctx,card.text.toLocaleUpperCase(),w*.86,5);rows.forEach((row,i)=>ctx.fillText(row,w/2,h/2+(i-(rows.length-1)/2)*size*1.1,w*.86));ctx.font=`900 ${Math.round(w*.035)}px Arial,sans-serif`;ctx.fillText("DOM SOUCY MEDIA.",w/2,h*.08);ctx.restore();
 }
 type Capsule=StudioProject["capsules"][number];
-export type CanvasVisual=Pick<Capsule,"style"|"background"|"caption"|"bubble"|"textPosition"|"keying">&{backgroundUrl?:string;graphic?:ImageBitmap;motion?:MotionLevel;editorialCues?:EditorialCue[];spokenTitle?:SpokenTitle;subtitleWords?:SubtitleWord[];graphicBreak?:GraphicBreak;effects?:readonly CapsuleEffect[]};
+export type CanvasVisual=Pick<Capsule,"style"|"background"|"caption"|"bubble"|"textPosition"|"keying">&{layers?:CapsuleLayers;liveLabel?:string;backgroundUrl?:string;graphic?:ImageBitmap;motion?:MotionLevel;editorialCues?:EditorialCue[];spokenTitle?:SpokenTitle;subtitleWords?:SubtitleWord[];graphicBreak?:GraphicBreak;effects?:readonly CapsuleEffect[]};
 const backgroundCache=new Map<string,HTMLImageElement>();
 export async function preloadStudioBackground(url:string){
   if(!url.startsWith("/assets/studio/backdrops/"))throw Error("INVALID_STUDIO_BACKGROUND");
@@ -160,7 +161,7 @@ export function drawStudioFrame(
   const inset=bg==="original"?0:Math.round(Math.min(width,height)*.075);
   const areaW=width-inset*2,areaH=height-inset*2;
   const motion=visual?.motion?motionFrame(t,visual.motion,visual.editorialCues):null;
-  const zoom=effect?.zoom??motion?.zoom??(visual?.style==="quote"?1.12:1);
+  const zoom=effect?.zoom??motion?.zoom??(!visual?.layers&&visual?.style==="quote"?1.12:1);
   const scale=Math.max(areaW/video.videoWidth,areaH/video.videoHeight)*zoom;
   const w=video.videoWidth*scale,h=video.videoHeight*scale;
   ctx.save();ctx.beginPath();ctx.rect(inset,inset,areaW,areaH);ctx.clip();
@@ -197,6 +198,33 @@ export function drawStudioFrame(
  }
  drawSpokenTitle(ctx,width,height,t,visual.spokenTitle);
  if(visual.subtitleWords)drawSubtitles(ctx,width,height,t,visual.subtitleWords);
+ if (visual.layers) {
+   const {brand, live, name, bubble} = visual.layers;
+   const edge = width * .04;
+   const fontSize = Math.max(14, Math.round(width * .045));
+   ctx.save();
+   ctx.textBaseline = "top";
+   ctx.font = `900 italic ${fontSize}px Impact,Arial,sans-serif`;
+   ctx.fillStyle = "#f4f4ef";
+   ctx.shadowColor = "#000";
+   ctx.shadowBlur = fontSize * .25;
+   if (brand) ctx.fillText("DOM SOUCY MEDIA.", edge, height * .04, width * .48);
+   if (name) ctx.fillText("/ DOMINIQUE SOUCY", edge, height * .9, width * .92);
+   if (live) {
+     const label = "● " + (visual.liveLabel ?? "EN DIRECT");
+     ctx.font = `900 ${Math.round(fontSize * .7)}px Arial,sans-serif`;
+     const badgeWidth = ctx.measureText(label).width + fontSize;
+     const x = width - edge - badgeWidth;
+     const top = height * .04;
+     ctx.fillStyle = "#000d";
+     rounded(ctx, x, top, badgeWidth, fontSize * 1.25, fontSize * .3);
+     ctx.fill();
+     ctx.fillStyle = "#ccff00";
+     ctx.fillText(label, x + fontSize * .5, top + fontSize * .25);
+   }
+   ctx.restore();
+   if (!bubble) return;
+ }
  if(visual.style==="reel"&&visual.graphic){
    const w=width*.86,h=w*visual.graphic.height/visual.graphic.width;
    ctx.drawImage(visual.graphic,(width-w)/2,height*(1-(height>width?REEL_SAFE_BOTTOM:.18))-h,w,h);
@@ -211,7 +239,7 @@ export function drawStudioFrame(
  ctx.textAlign="left";
  ctx.font=`900 italic ${Math.round(width*.035)}px Impact,Arial,sans-serif`;
  ctx.fillStyle="#ccff00";
- ctx.fillText("DOM SOUCY MEDIA",pad,pad+25);
+ if (!visual.layers) ctx.fillText("DOM SOUCY MEDIA",pad,pad+25);
  if(visual.style==="none"){ctx.restore();return;}
  if(visual.graphic){
    const vertical=height>width,square=height===width;

@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanCapsuleLayers, type CapsuleLayers } from "@/lib/analysis/project";
 import { useEffect, useRef, useState } from "react";
 import { reviewAfterTimingChange, type StudioProject } from "@/lib/analysis/project";
 import { defaultChroma } from "@/lib/analysis/chroma-key";
@@ -108,7 +109,8 @@ function workshopStyle(capsule?:Capsule):Style {
   return capsule?.style==="conversation"||capsule?.style==="rafale"||capsule?.style==="reel"||capsule?.style==="none"?capsule.style:"quote";
 }
 
-function hasBubbleText(capsule:Capsule) {
+function hasBubbleText(capsule:Capsule, enabled = capsule.layers?.bubble) {
+  if (!enabled) return true;
   const style=workshopStyle(capsule);
   const text=(style==="reel"?capsule.reelText??capsule.title:style==="quote"?capsule.caption:capsule.bubble).trim();
   return style==="none" || (text.length>0 && (style==="rafale"?text.split("\n").filter(s=>s.trim()).length<=3&&text.split("\n").every(s=>s.length<=100):text.length<=180));
@@ -228,6 +230,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   }
 
   const selectedStyle=workshopStyle(current);
+  const layers = current?.layers ?? cleanCapsuleLayers;
   const effectsFor=(capsule:Capsule)=>capsule.effects??automaticCapsuleEffects(
     capsule.start,capsule.end,project.timedWords,project.timeline.offsets.audio,
   );
@@ -305,7 +308,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
 
   const [exportingPng,setExportingPng]=useState(false);
   async function exportTransparentPng(){
-    if(!current||!textValid||exportingPng||selectedStyle==="none")return;
+    if(!current||!hasBubbleText(current,true)||exportingPng||selectedStyle==="none")return;
     setExportingPng(true);setInfo("");
     try{
       const blob=await createTransparentBubblePng({
@@ -336,7 +339,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
     try{
       const manifest=buildHdRenderManifest(project,{
         ...capsule,
-        style,
+        style, layers:capsule.layers ?? cleanCapsuleLayers,
         keying:{...defaultChroma,enabled:false},background:"original",
       },{transparentForeground:false,reporterPortrait:hasPortrait,editing:{motion:"calm",editorialCues:[],subtitleWords:[],effects:effectsFor(capsule)}});
       if(reporter)manifest.portraitAsset=reporter.id+".png";
@@ -375,8 +378,8 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
           if(!image)throw Error(fr?"Une image DJ est introuvable sur cet appareil.":"A DJ image is missing on this device.");
           images.set(event.asset,await createImageBitmap(image));
         }
-        if(style!=="none")graphic=await createImageBitmap(await createTransparentBubblePng({style,question:capsule.bubble,caption:style==="reel"?capsule.reelText??capsule.title:capsule.caption,journalistName:capsule.journalistName,journalistOutlet:capsule.journalistOutlet,questionAttribution:capsule.questionAttribution,portraitFile:style==="conversation"?await portraitFor(capsule):null}));
-        const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style,background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,effects:effectsFor(capsule)},dj:{events:dj,images},onProgress:progress=>setRendering({id:capsule.id,progress})});
+        if(capsule.layers?.bubble && style!=="none")graphic=await createImageBitmap(await createTransparentBubblePng({style,question:capsule.bubble,caption:style==="reel"?capsule.reelText??capsule.title:capsule.caption,journalistName:capsule.journalistName,journalistOutlet:capsule.journalistOutlet,questionAttribution:capsule.questionAttribution,portraitFile:style==="conversation"?await portraitFor(capsule):null}));
+        const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style, layers:capsule.layers ?? cleanCapsuleLayers, liveLabel:fr?"EN DIRECT":"LIVE", background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,effects:effectsFor(capsule)},dj:{events:dj,images},onProgress:progress=>setRendering({id:capsule.id,progress})});
         const filename=hdManifestFilename(capsule).replace(/\.json$/,".mp4");
         const result=URL.createObjectURL(blob);outputUrls.current.push(result);
         setOutputs(old=>({...old,[capsule.id]:{url:result,filename}}));
@@ -496,6 +499,21 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             </div>;
           })}</div>
         </section>
+        <fieldset className="studio-capsule-layers">
+          <legend>{fr?"Habillage vidéo":"Video overlays"}</legend>
+          {([
+            ["brand","Dom Soucy Média","Dom Soucy Media"],
+            ["live","En direct","Live"],
+            ["name","Dominique Soucy","Dominique Soucy"],
+            ["bubble","Bulle","Bubble"],
+          ] as const).map(([key,labelFr,labelEn]) => <label key={key}>
+            <input type="checkbox" checked={layers[key]} onChange={event => {
+              const next: CapsuleLayers = {...layers, [key]:event.currentTarget.checked};
+              update({layers:next, ...(key === "bubble" && next.bubble && selectedStyle === "none" ? {style:"quote" as const} : {})});
+            }}/>
+            <span>{fr?labelFr:labelEn}</span>
+          </label>)}
+        </fieldset>
         </aside>}
       <div className="studio-bubble-video-side">
         <strong className="studio-preview-heading">{fr?"Aperçu vidéo":"Video preview"}</strong>
@@ -533,10 +551,11 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             hidden={!framing.freeze||!previewUrl}
             style={{transform:`translateX(${framing.shift*100}%) scale(${framing.zoom})`}}/>
           {framing.text&&<div className="studio-effect-text" aria-hidden="true">{framing.text}</div>}
-          {selectedStyle!=="reel"&&<div className="studio-bubble-video-top" aria-hidden="true">
-            <b>DOM SOUCY <em>MEDIA.</em></b><span>● {fr?"EN DIRECT":"LIVE"}</span>
+          {(layers.brand || layers.live)&&<div className="studio-bubble-video-top" aria-hidden="true">
+            {layers.brand && <b>DOM SOUCY <em>MEDIA.</em></b>}
+            {layers.live && <span>● {fr?"EN DIRECT":"LIVE"}</span>}
           </div>}
-          {selectedStyle!=="none"&&<button type="button" className="studio-bubble-video-graphics studio-bubble-click-to-edit"
+          {layers.bubble&&selectedStyle!=="none"&&<button type="button" className="studio-bubble-video-graphics studio-bubble-click-to-edit"
             key={current?.id||"demo"} onClick={editBubble}
             title={fr?"Cliquer pour modifier le texte de cette bulle":"Click to edit this bubble's text"}
             aria-label={fr?"Modifier le texte de la bulle affichée":"Edit the displayed bubble text"}>
@@ -546,7 +565,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
               journalistOutlet={current?.journalistOutlet||""}
               portraitUrl={builtinReporter(current)?reporterUrl(builtinReporter(current)!.id):journalistPhotoUrl}/>
           </button>}
-          {selectedStyle!=="reel"&&<div className="studio-bubble-video-bottom" aria-hidden="true"><b> / </b> DOMINIQUE SOUCY</div>}
+          {layers.name&&<div className="studio-bubble-video-bottom" aria-hidden="true"><b> / </b> DOMINIQUE SOUCY</div>}
           <DjOverlay event={djVisual} format={format} fr={fr}
             onAdjust={editingImage?placement=>setImageEditor({...editingImage,placement}):undefined}/>
         </div>
@@ -615,7 +634,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
           {(selectedStyle==="rafale"?[...options,{style:"rafale" as const,number:"",fr:"RAFALE DE QUESTIONS",en:"QUESTION BURST"}]:options).map(item=><button type="button" key={item.style}
             className={current&&selectedStyle===item.style?"selected":""}
             aria-pressed={!!current&&selectedStyle===item.style}
-            onClick={()=>current?update(item.style==="reel"?{style:"reel",format:"9:16"}:{style:item.style}):setInfo(fr?
+            onClick={()=>current?update({style:item.style, layers:{...layers,bubble:item.style!=="none"}, ...(item.style==="reel"?{format:"9:16" as const}:{})}):setInfo(fr?
               "Lance d'abord l'analyse pour choisir un modèle sur un extrait.":"Analyze your video first to select a model for a clip.")}>
             <div className={"studio-bubble-gallery-art"+(item.style==="reel"?" studio-reel-gallery-art":"")}>
               <BubbleVisual fr={fr} style={item.style}
@@ -774,7 +793,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
     </div>
       {selectedStyle!=="none"&&<details className="studio-simple-details"><summary>{fr?"TÉLÉCHARGEMENT PNG (FACULTATIF)":"PNG DOWNLOAD (OPTIONAL)"}</summary><div className="studio-bubble-png-action">
         <button type="button" className="analysis-primary studio-bubble-lab-big"
-          disabled={!textValid||exportingPng} onClick={()=>{void exportTransparentPng()}}>
+          disabled={!hasBubbleText(current,true)||exportingPng} onClick={()=>{void exportTransparentPng()}}>
           {exportingPng?(fr?"CRÉATION DU PNG…":"CREATING PNG…"):
             fr?"↓ TÉLÉCHARGER LA BULLE EN PNG TRANSPARENT":"↓ DOWNLOAD TRANSPARENT BUBBLE PNG"}
         </button>

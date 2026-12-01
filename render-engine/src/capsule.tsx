@@ -1,4 +1,5 @@
 import React from "react";
+import type { CapsuleLayers } from "../../lib/analysis/project";
 import {
   AbsoluteFill,Audio,Freeze,Img,OffthreadVideo,Sequence,
   interpolate,spring,staticFile,useCurrentFrame,useVideoConfig,
@@ -14,6 +15,7 @@ export type HdStyle="journalist"|"rafale"|"quote"|"editorial"|"classic"|"reel"|"
 type Editing={effects?:CapsuleEffect[];motion:"calm"|"dynamic"|"intense";editorialCues:{start:number;end:number;kind:"question"|"contrast"|"emphasis"|"number";text:string}[];spokenTitle?:{text:string;start:number;end:number};subtitleWords:{word:string;start:number;end:number}[];graphicBreak?:{text:string;start:number;end:number;theme:"lime"|"black"}};
 export type HdCapsuleProps={
   editing?:Editing;
+  layers?:CapsuleLayers;
   schemaVersion:1; projectId:string;capsuleId:string;title:string;
   start:number;end:number;format:HdFormat;style:HdStyle;
   caption:string;bubble:string;
@@ -249,19 +251,21 @@ const CapsuleBody:React.FC<HdCapsuleProps>=(props)=>{
   const showRafale=props.style==="rafale";
   const pad=vertical?55:square?42:68;
   const cardWidth=vertical?"96%":square?"65%":"45%";
+  const layers = props.layers ?? {brand:props.style!=="reel",live:props.style!=="reel",name:props.style!=="reel",bubble:true};
   return <AbsoluteFill style={{background:"#080809",color:"#fff"}}>
     <PresenterMedia props={props} vertical={vertical}/>
-    {props.style==="reel"?<div style={{
+    {layers.bubble&&props.style==="reel"&&<div style={{
       position:"absolute",left:"7%",width:"86%",bottom:(vertical?REEL_SAFE_BOTTOM:.18)*height,
-    }}><ReelSignatureArt text={props.caption} logo={staticFile(REEL_LOGO)}/></div>:    <AbsoluteFill style={{padding:pad,pointerEvents:"none",
+    }}><ReelSignatureArt text={props.caption} logo={staticFile(REEL_LOGO)}/></div>}
+    <AbsoluteFill style={{padding:pad,pointerEvents:"none",
       boxSizing:"border-box",justifyContent:"space-between"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"start"}}>
-        <WordMark vertical={vertical} episode={props.episodeLabel}/>
-        <div style={{background:"rgba(0,0,0,.77)",border:`2px solid ${lime}`,
+        {layers.brand ? <WordMark vertical={vertical} episode={props.episodeLabel}/> : <span/>}
+        {layers.live && <div style={{background:"rgba(0,0,0,.77)",border:`2px solid ${lime}`,
           borderRadius:28,color:lime,padding:"10px 19px",fontFamily:font,fontSize:vertical?23:27,
           fontWeight:900,fontStyle:"italic",letterSpacing:1.5}}>
           ● EN DIRECT
-        </div>
+        </div>}
       </div>
       <div style={{
         display:"flex",justifyContent:vertical?"center":"flex-end",
@@ -269,21 +273,21 @@ const CapsuleBody:React.FC<HdCapsuleProps>=(props)=>{
         paddingTop:vertical?height*.49:45,
       }}>
         <div style={{width:cardWidth,maxWidth:vertical?width-90:1000}}>
-          {props.style==="none"?null:showRafale?<RafaleCard props={props} vertical={vertical} frame={frame}/>:
+          {!layers.bubble||props.style==="none"||props.style==="reel"?null:showRafale?<RafaleCard props={props} vertical={vertical} frame={frame}/>:
             showQuestion?<QuestionCard props={props} vertical={vertical} frame={frame}/>:
             <QuoteCard props={props} vertical={vertical} frame={frame}/>}
         </div>
       </div>
-      <div style={{fontFamily:font,fontSize:vertical?33:42,fontWeight:900,
+      {layers.name&&<div style={{fontFamily:font,fontSize:vertical?33:42,fontWeight:900,
         fontStyle:"italic",letterSpacing:1.5,paddingBottom:vertical?36:25}}>
         <span style={{color:lime}}>/</span> DOMINIQUE SOUCY
         <div style={{fontSize:vertical?19:23,fontWeight:700,color:"#ddd",letterSpacing:.5}}>
           EX-ATHLÈTE　/　ENTREPRENEUR　/　CITOYEN
         </div>
-      </div>
-    </AbsoluteFill>}
-    <div style={{position:"absolute",left:0,right:0,bottom:0,height:8,background:lime,
-      boxShadow:`0 0 20px ${lime}`}}/>
+      </div>}
+    </AbsoluteFill>
+    {(!props.layers || layers.name)&&<div style={{position:"absolute",left:0,right:0,bottom:0,height:8,background:lime,
+      boxShadow:`0 0 20px ${lime}`}}/>}
     <EditorialOverlay props={props}/>
   </AbsoluteFill>;
 };

@@ -45,6 +45,15 @@ export const episodeEventSchema=z.object({
   message:z.string().max(240),
   status:z.enum(["success","failure","info"]),
 }).strict();
+const capsuleLayersSchema = z.object({
+  brand: z.boolean(),
+  live: z.boolean(),
+  name: z.boolean(),
+  bubble: z.boolean(),
+}).strict();
+export type CapsuleLayers = z.infer<typeof capsuleLayersSchema>;
+export const cleanCapsuleLayers: CapsuleLayers = {brand:false, live:false, name:false, bubble:false};
+
 export const capsuleSchema=z.object({
   id:z.string().uuid(),
   title:z.string().max(100),
@@ -52,6 +61,7 @@ export const capsuleSchema=z.object({
   end:z.number().finite().min(0).max(7200),
   format:z.enum(["16:9","9:16","1:1"]),
   style:z.enum(["classic","quote","conversation","editorial","rafale","reel","none"]),
+  layers:capsuleLayersSchema.optional(),
   caption:z.string().max(500),
   reelText:z.string().max(120).optional(),
   bubble:z.string().max(500),

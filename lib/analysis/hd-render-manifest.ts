@@ -1,11 +1,12 @@
 import type { CapsuleEffect } from "./capsule-effects";
-import type { StudioProject } from "./project";
+import type { CapsuleLayers, StudioProject } from "./project";
 
 export type HdEditing={effects?:CapsuleEffect[];motion:"calm"|"dynamic"|"intense";editorialCues:{start:number;end:number;kind:"question"|"contrast"|"emphasis"|"number";text:string}[];spokenTitle?:{text:string;start:number;end:number};subtitleWords:{word:string;start:number;end:number}[];graphicBreak?:{text:string;start:number;end:number;theme:"lime"|"black"}};
 export type HdManifestOptions={transparentForeground:boolean;reporterPortrait:boolean;editing?:HdEditing};
 export type HdRenderManifest={
   schemaVersion:1;
   editing?:HdEditing;
+  layers?:CapsuleLayers;
   projectId:string;capsuleId:string;title:string;
   start:number;end:number;format:"16:9"|"9:16"|"1:1";
   style:"journalist"|"rafale"|"quote"|"editorial"|"classic"|"reel"|"none";
@@ -32,6 +33,7 @@ export function buildHdRenderManifest(
   if(!allowed.includes(style))throw Error("INVALID_CAPSULE_STYLE");
   return {
     schemaVersion:1,
+    ...(capsule.layers ? {layers:capsule.layers} : {}),
     ...(options.editing?{editing:options.editing}:{}),
     projectId:project.id,capsuleId:capsule.id,title:capsule.title,
     start:Math.round(start*1000)/1000,end:Math.round(end*1000)/1000,
