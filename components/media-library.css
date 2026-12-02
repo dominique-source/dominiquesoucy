@@ -103,3 +103,41 @@
 .ml-discussion-card:hover{border-color:#ccff00}
 #media-episodes{scroll-margin-top:100px}
 @media(max-width:760px){.ml-feature-layout{grid-template-columns:1fr;gap:18px}.ml-feature-text h2{font-size:clamp(25px,6vw,40px)}.ml-formats a,.ml-formats button{padding:9px 12px;font-size:14px}}
+
+.ml-discussion-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.ml-discussion-card {
+  flex: 1 1 min(100%, 330px);
+  min-width: 0;
+  max-width: min(100%, 600px);
+}
+.ml-discussion-card[data-vertical="true"] {
+  flex: 0 1 clamp(155px, 23vw, 255px);
+  max-width: 100%;
+}
+.ml-discussion-card[data-vertical="true"] .ml-discussion-play {
+  display: block;
+  padding: 0;
+  min-height: 0;
+}
+.ml-discussion-card[data-vertical="true"] .ml-discussion-play img {
+  position: static;
+  display: block;
+  height: auto;
+  aspect-ratio: 9 / 16;
+}
+.ml-discussion-card[data-vertical="true"] .ml-discussion-play::after { display: none; }
+.ml-discussion-card[data-vertical="true"] .ml-discussion-copy { padding: .7rem; }
+.ml-discussion-card[data-vertical="true"] .ml-discussion-copy strong { font-size: 1rem; }
+.ml-discussion-card[data-vertical="true"] .ml-discussion-icon {
+  inset-block: 0 auto;
+  inset-inline: 0;
+  margin: .55rem .55rem 0 auto;
+  background: #0a0a0adb;
+}
+@media (max-width: 650px) {
+  .ml-discussion-card[data-vertical="true"] { flex-basis: calc((100% - .85rem) / 2); }
+}
