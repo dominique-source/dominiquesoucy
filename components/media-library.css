@@ -83,3 +83,23 @@
 .mc-discussion-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-block-start: .4rem; }
 .mc-discussion-actions label { margin-inline-end: auto; }
 @media (max-width: 650px) { .ml-discussion-grid { grid-template-columns: 1fr; } }
+
+/* Editorial layout: preserve the original photography and video cards. */
+.ml-editorial .ml-kicker{font-weight:800;letter-spacing:.09em}
+.ml-formats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 28px}
+.ml-formats a,.ml-formats button,.ml-discussion-filters button{display:inline-flex;align-items:center;justify-content:center;background:#151515;color:#eee;border:1px solid #454545;border-radius:5px;padding:10px 18px;font-weight:800;text-decoration:none;cursor:pointer;font:inherit}
+.ml-formats .ml-format-primary,.ml-discussion-filters button[aria-pressed=true],.ml-watch{background:#ccff00;color:#101010;border-color:#ccff00;font-weight:900}
+.ml-formats a:hover,.ml-formats button:hover,.ml-discussion-filters button:hover{border-color:#ccff00}
+.ml-feature-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(20px,4vw,54px);align-items:center;margin:8px 0 24px}
+.ml-feature-layout .ml-main{max-width:none;width:100%;margin:0}
+.ml-feature-text h2{font-family:var(--font-display,Impact,"Arial Narrow",sans-serif);font-size:clamp(28px,3.5vw,54px);line-height:1.06;overflow-wrap:anywhere;margin:12px 0 22px}
+.ml-feature-text .ml-kicker{font-size:13px}
+.ml-watch{padding:12px 18px;border:1px solid #ccff00;border-radius:5px;cursor:pointer}
+.ml-feature-layout .ml-feature-cta{font-size:clamp(12px,1.5vw,20px)}
+.ml-editorial .ml-discussion{border-top:1px solid #383b31;padding-top:12px;scroll-margin-top:100px}
+.ml-editorial .ml-discussion h3{border:0;padding:0}
+.ml-discussion-intro,.ml-empty{color:#bcbdb9;font-size:15px}
+.ml-discussion-filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.ml-discussion-card:hover{border-color:#ccff00}
+#media-episodes{scroll-margin-top:100px}
+@media(max-width:760px){.ml-feature-layout{grid-template-columns:1fr;gap:18px}.ml-feature-text h2{font-size:clamp(25px,6vw,40px)}.ml-formats a,.ml-formats button{padding:9px 12px;font-size:14px}}
