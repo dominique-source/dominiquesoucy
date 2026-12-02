@@ -7,6 +7,7 @@ import { defaultChroma } from "@/lib/analysis/chroma-key";
 import { createDraftsFromAnalysis } from "@/lib/analysis/capsule-drafts";
 import { buildHdRenderManifest, hdManifestFilename } from "@/lib/analysis/hd-render-manifest";
 import { automaticCapsuleEffects, capsuleEffectFrame, capsuleEffectKinds, type CapsuleEffect } from "@/lib/analysis/capsule-effects";
+import { ThumbnailEditor } from "./thumbnail-editor";
 import { ReelCoverEditor } from "./reel-cover-editor";
 import { ReelSignatureArt } from "@/lib/analysis/reel-signature-art";
 import { REEL_LOGO } from "@/lib/analysis/reel-signature";
@@ -124,6 +125,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const fr=lang==="fr";
   const capsules=project.capsules;
   const current=capsules.find(c=>c.id===project.selectedCapsuleId)||capsules[0];
+  const [thumbnailOpen,setThumbnailOpen]=useState(false);
   const [fitConsole, setFitConsole] = useState(true);
   const [symbolsHost, setSymbolsHost] = useState<HTMLDivElement | null>(null);
   const [effectKind,setEffectKind]=useState<CapsuleEffect["kind"]>("zoom-in");
@@ -618,6 +620,12 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             }}/>
           <span>{clipTime(previewElapsed)} / {clipTime(previewDuration)}</span>
         </div>}
+        {current&&<button type="button" className="analysis-secondary" onClick={()=>{
+          videoRef.current?.pause();setThumbnailOpen(true);
+        }}>{fr?"Créer une vignette":"Create a thumbnail"}</button>}
+        {view==="editing"&&current&&thumbnailOpen&&<ThumbnailEditor key={current.id} fr={fr}
+          id={`${project.id}:${current.id}`} title={current.title} season={project.season} episode={project.episode}
+          video={videoRef.current} onClose={()=>setThumbnailOpen(false)}/>}
         {previewDuration>0&&!!djEvents?.some(event=>event.kind==="image"&&event.at<previewDuration)&&
           <div className="studio-dj-image-track" aria-label={fr?"Images sur la ligne de lecture":"Images on the timeline"}>
             {djEvents.filter(event=>event.kind==="image"&&event.at<previewDuration).map(event=><button type="button"
