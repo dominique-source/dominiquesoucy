@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import "./younger-self.css";
@@ -11,11 +11,13 @@ const assets = "/assets/younger-self";
 export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; episode?: boolean }) {
   const fr = lang === "fr";
   return (
-    <section id="message-to-my-younger-self" className="younger-self" aria-labelledby="younger-self-title">
+    <section id="message-to-my-younger-self" className={"younger-self ys-v2 "+(episode?"ys-detail":"ys-preview")} aria-labelledby="younger-self-title">
       <div className="younger-self-copy">
         {episode && <Link href={`/${lang}#message-to-my-younger-self`}>{fr ? "← Retour à l’accueil" : "← Back to home"}</Link>}
+        <span className="ys-series-label">{fr ? "LES ÂGES · DOCUMENTAIRE AUTOBIOGRAPHIQUE" : "THE AGES · AUTOBIOGRAPHICAL DOCUMENTARY"}</span>
         {episode ? <h1 id="younger-self-title">{title}</h1> : <h2 id="younger-self-title">{title}</h2>}
         <p className="younger-self-note">{fr ? "Une marche dans Saint-Sacrement, du 1387 au jeune Dominique." : "A walk through Saint-Sacrement, from 1387 back to my younger self."}</p>
+        <p className="ys-chapter-count"><strong>07</strong> {fr ? "lieux · sept chapitres" : "places · seven chapters"}</p>
         {episode && (
           <div style={{ display: "flex", alignItems: "center", gap: "clamp(.7rem, 2vw, 1.25rem)", margin: "0 0 1rem", maxWidth: "38rem" }}>
             <svg aria-hidden="true" viewBox="0 0 180 96" width="180" height="96" style={{ width: "clamp(100px, 15vw, 180px)", height: "auto", flexShrink: 0 }}>
@@ -61,81 +63,98 @@ export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; epis
           </div>
         )}
         {episode ? (
-          <a href="#carte-des-souvenirs">{fr ? "Explorer la carte des souvenirs ↓" : "Explore the map of memories ↓"}</a>
+          <a href="#carte-des-souvenirs">{fr ? "Choisir un souvenir ↓" : "Choose a memory ↓"}</a>
         ) : (
-          <Link href={`/${lang}/message-to-my-younger-self`}>{fr ? "Entrer dans le récit →" : "Explore the story →"}</Link>
+          <Link href={`/${lang}/message-to-my-younger-self#carte-des-souvenirs`}>{fr ? "Agrandir la carte ↗" : "Expand the map ↗"}</Link>
         )}
       </div>
-      <div className="younger-self-mosaic">
-        <div className="younger-self-portrait">
-          <Image src={`${assets}/home.webp`} fill sizes="(max-width: 650px) 58vw, 34vw" alt={fr ? "Dominique devant le mur de brique du 1387" : "Dominique by the brick wall at 1387"} />
-        </div>
-        <div className="younger-self-details">
-          {["store", "fence", "park"].map((photo) => (
-            <div key={photo}><Image src={`${assets}/${photo}.webp`} fill sizes="(max-width: 650px) 32vw, 18vw" alt="" /></div>
-          ))}
-        </div>
-      </div>
-      {episode && <MemoryMap lang={lang} />}
+      <MemoryMap lang={lang} compact={!episode} />
       {episode && (
-        <div id="episode-1" className="younger-self-film">
-          <h2>{fr ? "Épisode 1" : "Episode 1"}</h2>
+        <details id="episode-1" className="younger-self-film"><summary>{fr ? "Regarder l’épisode 1 sans la carte" : "Watch episode 1 without the map"}</summary>
           <video controls playsInline preload="metadata" poster={`${assets}/home.webp`} aria-label={`${title} — ${fr ? "Épisode 1" : "Episode 1"}`}>
             <source src={`${assets}/episode-01.mp4`} type="video/mp4" />
             {fr ? "Ton navigateur ne peut pas lire la vidéo." : "Your browser cannot play this video."}
           </video>
-        </div>
+        </details>
       )}
     </section>
   );
 }
 
+// Apple Maps links preserve the user-supplied locations. Coordinates are provisional.
 const memories = [
-  { fr: "Le 1387", en: "The 1387", x: 77, y: 76, photo: "home", map: "q9w2jEkEgqPDMp" },
-  { fr: "La quincaillerie", en: "The hardware store", x: 67, y: 52, photo: "", map: "L0xwGmCLnJ_Q~6" },
-  { fr: "L’école — La grille", en: "The school — The fence", x: 48, y: 44, photo: "fence", map: "N6N-sMjK-EXPvH" },
-  { fr: "Le Pomerleau", en: "Pomerleau", x: 43, y: 70, photo: "store", map: "awcXr1xVwnw1SE" },
-  { fr: "La patinoire", en: "The ice rink", x: 25, y: 36, photo: "", map: "iVPCsnJ0n47yXg" },
-  { fr: "L’ancien terrain de basketball", en: "The old basketball court", x: 12, y: 18, photo: "", map: "9dThXNS96AJ5cK" },
-  { fr: "Le skatepark", en: "The skatepark", x: 36, y: 15, photo: "park", map: "4f4GXUjuMH36Dx" },
+  { fr:"Le 1387", en:"The 1387", lat:46.79350, lon:-71.25525, x:79,y:81, photo:"home", map:"q9w2jEkEgqPDMp" },
+  { fr:"La quincaillerie", en:"The hardware store", lat:46.79425,lon:-71.25610,x:84,y:44,photo:"",map:"L0xwGmCLnJ_Q~6" },
+  { fr:"L’école — La grille", en:"The school — The fence",lat:46.79424,lon:-71.25676,x:36,y:76,photo:"fence",map:"N6N-sMjK-EXPvH" },
+  { fr:"Le Pomerleau", en:"Pomerleau",lat:46.79410,lon:-71.25585,x:80,y:63,photo:"store",map:"awcXr1xVwnw1SE" },
+  { fr:"La patinoire", en:"The ice rink",lat:46.79602,lon:-71.2577,x:15,y:45,photo:"",map:"iVPCsnJ0n47yXg" },
+  { fr:"L’ancien terrain de basketball", en:"The old basketball court",lat:46.79606,lon:-71.25796,x:17,y:20,photo:"",map:"9dThXNS96AJ5cK" },
+  { fr:"Le skatepark", en:"The skatepark",lat:46.79628,lon:-71.25751,x:53,y:20,photo:"park",map:"4f4GXUjuMH36Dx" },
 ];
+const tileZoom=18, mapWidth=1400, mapHeight=1100;
+function mercator(lat:number,lon:number){
+  const scale=256*2**tileZoom;
+  return [(lon+180)/360*scale,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*scale];
+}
+const center=mercator(46.79490,-71.25664);
+const mapLeft=center[0]-mapWidth/2,mapTop=center[1]-mapHeight/2;
+const tiles=Array.from({length:Math.ceil((mapLeft+mapWidth)/256)-Math.floor(mapLeft/256)},(_,i)=>Math.floor(mapLeft/256)+i).flatMap(x=>Array.from({length:Math.ceil((mapTop+mapHeight)/256)-Math.floor(mapTop/256)},(_,i)=>({x,y:Math.floor(mapTop/256)+i})));
+function point(m:typeof memories[number]){const p=mercator(m.lat,m.lon);return [(p[0]-mapLeft)/mapWidth*100,(p[1]-mapTop)/mapHeight*100];}
 const memoryNo = (i: number) => String(i + 1).padStart(2, "0");
 
-function MemoryMap({lang}: {lang: "fr" | "en"}) {
+function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
   const fr = lang === "fr";
   const [active, setActive] = useState(0);
   const book = useRef<HTMLDialogElement>(null);
+  const [focus,setFocus]=useState<number|null>(null);
+  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const chapter = memories[active];
   function open(i: number) {
     setActive(i);
     if (book.current && !book.current.open) book.current.showModal();
   }
+  function select(i:number){
+    if(compact)return;
+    if(timer.current)clearTimeout(timer.current);
+    setFocus(i);
+    timer.current=setTimeout(()=>{open(i);setFocus(null);timer.current=null},window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:450);
+  }
+  useEffect(()=>{
+    if(!compact){
+      const match=window.location.hash.match(/^#souvenir-0([1-7])$/);
+      if(match){setActive(Number(match[1])-1);book.current?.showModal();}
+    }
+    return ()=>{if(timer.current)clearTimeout(timer.current)};
+  },[compact]);
+  const focal=focus===null?null:point(memories[focus]);
+  const chapterHref=(i:number)=>`/${lang}/message-to-my-younger-self#souvenir-${memoryNo(i)}`;
   const thumb = (m: typeof memories[number]) => m.photo
     ? <span className="ys-memory-thumb"><Image src={assets + "/" + m.photo + ".webp"} alt="" fill sizes="140px"/></span>
     : <span className="ys-memory-thumb ys-memory-empty">{fr ? "Photo à venir" : "Photo coming"}</span>;
   return (
     <section className="ys-memory" id="carte-des-souvenirs" aria-labelledby="ys-memory-heading">
-      <div className="ys-memory-top"><div><span className="ys-kicker">SAINT-SACREMENT · QUÉBEC · 07</span><h2 id="ys-memory-heading">{fr ? "La carte des souvenirs." : "The map of memories."}</h2></div><p>{fr ? "Choisis un lieu pour ouvrir le livre." : "Choose a place to open the book."}</p></div>
-      <div className="ys-memory-layout">
-        <div className="ys-memory-map" aria-label={fr ? "Carte illustrative de Saint-Sacrement" : "Illustrative map of Saint-Sacrement"}>
-          <svg viewBox="0 0 900 620" preserveAspectRatio="none" aria-hidden="true">
-            <defs><pattern id="ys-blocks" width="115" height="95" patternUnits="userSpaceOnUse"><rect width="115" height="95" fill="#282825"/>{[10,32,54,76,98].map((x,i)=><g key={x}><rect x={x} y="13" width={13+i%3*2} height="23" fill="#42423e"/><rect x={x} y="51" width="15" height="27" fill="#393936"/></g>)}<path d="M0 0H115M0 0V95" stroke="#686860" strokeWidth="8"/></pattern></defs>
-            <rect width="900" height="620" fill="#262624"/>
-            <g transform="rotate(-29 450 310)">
-              <rect x="-400" y="-400" width="1700" height="1500" fill="url(#ys-blocks)"/>
-              <rect x="100" y="-10" width="285" height="240" rx="8" fill="#343733" stroke="#72766a"/>
-              <path d="M110 50Q225 130 370 55M170 0Q280 170 180 220" stroke="#85867b" strokeDasharray="3 6" fill="none"/>
-              <path d="M-400 255H1300M-400 545H1300M590 -400V1100" stroke="#74746d" strokeWidth="14"/>
-              <g fill="#b5b4a9" fontSize="12" fontFamily="Arial" letterSpacing="1"><text x="405" y="252">BOUL. DE L’ENTENTE</text><text x="530" y="356">RUE GARNIER</text><text x="270" y="449">RUE FRONTENAC</text><text x="310" y="542">CHEMIN SAINTE-FOY</text><text x="480" y="620">RUE MARIE-ROLLET</text><text x="590" y="160" transform="rotate(90 590 160)">AV. MARGUERITE-BOURGEOYS</text><text x="140" y="115" fontSize="15">PARC SAINT-SACREMENT</text></g>
-            </g>
-            <polyline points={memories.map(m => (m.x*9)+","+(m.y*6.2)).join(" ")} stroke="#e1ddd2" strokeWidth="2.5" strokeDasharray="5 7" fill="none" strokeLinecap="round"/>
+      <div className="ys-map-frame">
+        <div className="ys-map-canvas" style={focal?{transformOrigin:focal[0]+"% "+focal[1]+"%",transform:"scale(1.55)"}:undefined}>
+          <div className="ys-real-tiles" aria-hidden="true">{tiles.map(t=><img key={t.x+":"+t.y} src={`https://tile.openstreetmap.org/${tileZoom}/${t.x}/${t.y}.png`} alt="" width={256} height={256} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" style={{left:(t.x*256-mapLeft)/mapWidth*100+"%",top:(t.y*256-mapTop)/mapHeight*100+"%",width:256/mapWidth*100+"%",height:256/mapHeight*100+"%"}}/>)}</div>
+          {compact&&<Link className="ys-map-surface-link" aria-label={fr?"Agrandir la carte":"Expand the map"} href={`/${lang}/message-to-my-younger-self#carte-des-souvenirs`}/>}
+          <svg className="ys-map-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+            {memories.map(m=>{const p=point(m);return <g key={m.map}><line x1={p[0]*10} y1={p[1]*10} x2={m.x*10} y2={m.y*10} stroke="#eee8dd" strokeWidth="1.4" vectorEffect="non-scaling-stroke" strokeDasharray="3 4"/><circle cx={p[0]*10} cy={p[1]*10} r="6" fill="#eee8dd" stroke="#161412" strokeWidth="2" vectorEffect="non-scaling-stroke"/></g>})}
           </svg>
-          {memories.map((m,i)=><button key={m.map} type="button" className="ys-memory-pin" style={{left:m.x+"%",top:m.y+"%"}} onClick={()=>open(i)} aria-label={memoryNo(i)+" — "+m[lang]}>{thumb(m)}<span><b>{memoryNo(i)}</b> {m[lang]}</span></button>)}
-          <span className="ys-map-note">{fr ? "Carte artistique · positions et tracé indicatifs" : "Artistic map · approximate positions and route"}</span>
+          {memories.map((m,i)=>{
+            const inner=<>{thumb(m)}<span className="ys-pin-caption"><b>{memoryNo(i)}</b> {m[lang]}</span></>;
+            const style={left:m.x+"%",top:m.y+"%"};
+            return compact?<Link key={m.map} href={chapterHref(i)} className="ys-memory-pin" style={style} aria-label={memoryNo(i)+" — "+m[lang]}>{inner}</Link>:<button key={m.map} type="button" className="ys-memory-pin" style={style} onClick={()=>select(i)} aria-label={memoryNo(i)+" — "+m[lang]}>{inner}</button>;
+          })}
         </div>
-        <aside className="ys-memory-index"><span className="ys-kicker">{fr ? "TABLE DES MATIÈRES" : "CONTENTS"}</span><h3>{fr ? "Sept chapitres." : "Seven chapters."}</h3>{memories.map((m,i)=><button key={m.map} type="button" className="ys-memory-row" onClick={()=>open(i)}><span>{memoryNo(i)}</span>{thumb(m)}<span>{m[lang]}</span><span aria-hidden="true">↗</span></button>)}</aside>
+        <div className="ys-map-heading"><span>QUÉBEC · CANADA</span><strong>Saint-Sacrement</strong></div>
+        {compact&&<Link className="ys-map-expand" href={`/${lang}/message-to-my-younger-self#carte-des-souvenirs`} aria-label={fr?"Agrandir la carte":"Expand the map"}>⤢</Link>}
+        <div className="ys-map-foot"><span>{fr?"Repères provisoires":"Approximate markers"}</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></div>
       </div>
-      <dialog ref={book} className="ys-memory-dialog" onClick={e=>{if(e.target===e.currentTarget)book.current?.close()}} aria-label={fr ? "Chapitre du récit" : "Story chapter"}>
+      <div className="ys-chapter-strip" aria-label={fr?"Les sept chapitres":"The seven chapters"}>
+        {memories.map((m,i)=>{const inner=<><span>{memoryNo(i)}</span><span>{m[lang]}</span><span aria-hidden="true">↗</span></>;return compact?<Link key={m.map} href={chapterHref(i)} className="ys-chapter-link">{inner}</Link>:<button key={m.map} type="button" className="ys-chapter-link" onClick={()=>select(i)}>{inner}</button>})}
+      </div>
+      {!compact&&<p className="ys-map-disclaimer">{fr?"Les rues et bâtiments proviennent d’OpenStreetMap. Les positions des repères sont provisoires ; les liens Apple Plans sont disponibles dans chaque chapitre.":"Streets and buildings come from OpenStreetMap. Marker positions are approximate; Apple Maps links are available in each chapter."}</p>}
+      {!compact && <dialog ref={book} onClose={()=>book.current?.querySelector("video")?.pause()} className="ys-memory-dialog" onClick={e=>{if(e.target===e.currentTarget)book.current?.close()}} aria-label={fr ? "Chapitre du récit" : "Story chapter"}>
         <article key={active} className="ys-memory-book">
           <button className="ys-memory-close" type="button" onClick={()=>book.current?.close()} aria-label={fr ? "Fermer le livre" : "Close the book"}>×</button>
           <div className="ys-memory-left"><span className="ys-kicker">{fr ? "CHAPITRE" : "CHAPTER"} {memoryNo(active)} / 07</span><h3>{chapter[lang]}</h3>{chapter.photo ? <div className="ys-book-photo"><Image src={assets+"/"+chapter.photo+".webp"} alt={chapter[lang]} fill sizes="(max-width: 700px) 85vw, 45vw"/></div> : <div className="ys-book-photo ys-memory-empty">{fr ? "Photographie originale à ajouter" : "Original photograph to be added"}</div>}<small>SAINT-SACREMENT · QUÉBEC</small></div>
@@ -145,12 +164,21 @@ function MemoryMap({lang}: {lang: "fr" | "en"}) {
             <nav aria-label={fr?"Navigation du livre":"Book navigation"}><button type="button" disabled={active===0} onClick={()=>open(active-1)}>← {fr?"Précédent":"Previous"}</button><button type="button" onClick={()=>book.current?.close()}>{fr?"Carte":"Map"}</button><button type="button" disabled={active===memories.length-1} onClick={()=>open(active+1)}>{fr?"Suivant":"Next"} →</button></nav>
           </div>
         </article>
-      </dialog>
+      </dialog>}
       <style>{`
         .ys-memory{grid-column:1/-1;min-width:0;margin-block:1rem 2rem;color:#eeeae0;font-family:Arial,sans-serif}
         .ys-memory-top{display:flex;justify-content:space-between;gap:1rem;align-items:end;margin-bottom:1.4rem}.ys-kicker{font:10px Arial,sans-serif;letter-spacing:.18em;color:#aaa69b}.ys-memory h2,.ys-memory h3{font:italic 400 clamp(2rem,4vw,4rem)/1 Georgia,serif;letter-spacing:-.045em;margin:.35em 0;color:inherit;text-transform:none}.ys-memory-top p{font:italic 17px Georgia,serif;margin:0;color:#c9c4b8}.ys-memory-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,300px);gap:14px}.ys-memory-map{position:relative;isolation:isolate;overflow:hidden;min-height:570px;aspect-ratio:1.5;background:#252523;border:1px solid #50504c}.ys-memory-map>svg{position:absolute;inset:0;width:100%;height:100%}.ys-memory button{cursor:pointer;font:inherit;border:0}.ys-memory button:focus-visible,.ys-memory a:focus-visible{outline:2px solid #a69d8b;outline-offset:3px}.ys-memory-pin{position:absolute;transform:translate(-50%,-50%);z-index:2;width:clamp(68px,9vw,120px);background:#e9e4d9;color:#222;padding:5px;box-shadow:0 4px 15px #0009;text-align:left;transition:transform .2s}.ys-memory-pin:hover,.ys-memory-pin:focus-visible{transform:translate(-50%,-50%) scale(1.08);z-index:5}.ys-memory-pin:after{content:"";position:absolute;left:50%;bottom:-9px;width:1px;height:9px;background:#eee}.ys-memory-pin>span:last-child{display:block;font:12px/1.2 Georgia,serif;margin-top:5px}.ys-memory-thumb{position:relative;display:block;overflow:hidden;height:65px;width:100%;background:#373632;filter:grayscale(1)}.ys-memory-thumb img{object-fit:cover;object-position:center 65%}.ys-memory-empty{display:grid;place-items:center;text-align:center;font:italic 11px Georgia,serif;color:#bfbab0;background:#373632}.ys-map-note{position:absolute;bottom:10px;left:10px;background:#161614db;padding:6px;color:#c8c3ba;font-size:10px}.ys-memory-index{background:#211f1c;border:1px solid #494640;padding:20px;min-width:0}.ys-memory-index h3{font-size:32px;margin:.4em 0 .6em}.ys-memory-row{width:100%;display:flex;align-items:center;text-align:left;gap:10px;padding:10px 0;background:transparent;color:inherit;border-top:1px solid #494640!important}.ys-memory-row:hover{background:#36342e}.ys-memory-row>span:first-child,.ys-memory-row>span:last-child{font:11px Arial;color:#aaa69b}.ys-memory-row>.ys-memory-thumb{width:52px;height:43px;flex-shrink:0}.ys-memory-row>span:nth-child(3){flex:1;font:16px/1.2 Georgia,serif}
         .ys-memory-dialog{border:0;padding:0;background:transparent;max-width:min(1050px,calc(100% - 30px));max-height:calc(100% - 30px);width:100%;color:#24211d;overflow:auto}.ys-memory-dialog::backdrop{background:#080808e8}.ys-memory-book{position:relative;display:grid;grid-template-columns:1fr 1fr;min-height:500px;animation:ys-book-open .5s ease-out;transform-origin:center}.ys-memory-left,.ys-memory-right{padding:clamp(20px,4vw,42px);min-width:0}.ys-memory-left{background:linear-gradient(90deg,#e9e3d7 94%,#c7bfb1);border-right:1px solid #b7b0a3}.ys-memory-right{background:linear-gradient(90deg,#cfc7b8,#eee8dc 5%);display:flex;flex-direction:column}.ys-memory-book .ys-kicker,.ys-memory-book small{color:#686257}.ys-memory-book h3{font-size:clamp(30px,4vw,52px);margin:.4em 0}.ys-memory-book p{font:18px/1.4 Georgia,serif;margin:8px 0 16px}.ys-book-photo{position:relative;height:clamp(240px,43vh,400px);background:#d4cdbf;margin-bottom:12px;overflow:hidden;color:#655e52}.ys-book-photo img{object-fit:contain;filter:grayscale(1)}.ys-memory-close{position:absolute;right:12px;top:8px;z-index:3;background:transparent;color:#24211d;font-size:29px!important;line-height:1}.ys-memory-right video{height:min(42vh,360px);width:100%;background:#151515;object-fit:contain}.ys-memory-player{display:grid;place-content:center;text-align:center;min-height:180px;background:#171715;color:#eeeae0;font-size:38px}.ys-memory-player small{font-size:13px;color:#ccc}.ys-memory-right .ys-listen{font:italic 14px Georgia;margin:13px 0 0}.ys-memory-right>a{font-size:12px;min-height:35px}.ys-memory-right nav{display:flex;justify-content:space-between;gap:8px;margin-top:auto;padding-top:15px;border-top:1px solid #bdb4a5}.ys-memory-right nav button{background:none;color:#24211d;font-size:12px;padding:8px 0}.ys-memory-right nav button:disabled{opacity:.3;cursor:default}@keyframes ys-book-open{from{opacity:0;transform:perspective(1200px) rotateY(-12deg) scale(.94)}to{opacity:1;transform:none}}
         @media(max-width:900px){.ys-memory-layout{grid-template-columns:1fr}.ys-memory-map{min-height:480px}.ys-memory-index{display:grid;grid-template-columns:1fr 1fr;column-gap:15px}.ys-memory-index>.ys-kicker,.ys-memory-index>h3{grid-column:1/-1}.ys-memory-pin{width:90px}.ys-memory-thumb{height:50px}}@media(max-width:550px){.ys-memory-top{align-items:start;flex-direction:column}.ys-memory-map{aspect-ratio:auto;min-height:480px}.ys-memory-pin{width:65px;padding:3px}.ys-memory-pin>span:last-child{font-size:9px}.ys-memory-pin .ys-memory-thumb{height:38px}.ys-memory-index{grid-template-columns:1fr}.ys-memory-book{grid-template-columns:1fr}.ys-memory-left{border-right:0;border-bottom:1px solid #b7b0a3}.ys-memory-right{min-height:360px}.ys-memory-right video{height:320px}.ys-memory-close{background:#e9e3d7;border-radius:50%;width:32px;height:32px}}@media(prefers-reduced-motion:reduce){.ys-memory-book,.ys-memory-pin{animation:none;transition:none}}
+
+        .younger-self.ys-v2{display:grid;grid-template-columns:minmax(230px,.8fr) minmax(0,1.55fr);align-items:center;gap:clamp(20px,4vw,60px);background:#121211;color:#f0ebe1;padding:clamp(22px,5vw,72px)}
+        .ys-v2.ys-detail{grid-template-columns:minmax(0,1fr)}.ys-detail .younger-self-copy{max-width:850px}.ys-v2 .younger-self-copy :is(h1,h2){font-size:clamp(2.7rem,5.1vw,5.8rem);line-height:1;letter-spacing:-.045em}.ys-series-label{display:block;font:10px/1.5 Arial,sans-serif;letter-spacing:.16em;color:#a5a198;margin-top:16px}.ys-chapter-count{display:flex;align-items:center;gap:13px;color:#aaa69b;font:13px Arial,sans-serif;margin:14px 0}.ys-chapter-count strong{font:italic 44px/1 Georgia,serif;color:#eee8dd}
+        .ys-v2 .ys-memory{grid-column:auto;min-width:0;margin:0;scroll-margin-top:90px}.ys-map-frame{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1400/1100;background:#232322;border:1px solid #4c4942;box-shadow:0 24px 65px #0006}.ys-map-canvas{position:absolute;inset:0;transition:transform .45s cubic-bezier(.2,.65,.25,1)}.ys-real-tiles{position:absolute;inset:0;overflow:hidden;filter:grayscale(1) invert(1) brightness(.75) contrast(1.24);opacity:.84;background:#e8e8e8}.ys-real-tiles img{position:absolute;display:block;max-width:none!important;object-fit:fill}.ys-map-frame:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 65px 7px #09090990}.ys-map-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}.ys-map-surface-link{position:absolute;inset:0;z-index:1}.ys-map-heading{position:absolute;top:14px;left:16px;z-index:4;pointer-events:none;padding:10px 14px;background:#10100fe8;box-shadow:0 5px 25px #0005}.ys-map-heading span{display:block;color:#b9b5ac;font:9px Arial,sans-serif;letter-spacing:.16em}.ys-map-heading strong{display:block;font:italic 26px Georgia,serif;margin-top:3px}.ys-map-foot{position:absolute;bottom:0;left:0;right:0;z-index:6;display:flex;justify-content:space-between;gap:5px;background:#121211e8;padding:5px 8px;font:10px Arial;color:#ccc5b8}.ys-map-foot a{min-height:0!important;font-size:10px}.ys-map-expand{position:absolute;right:12px;top:12px;z-index:5;display:grid!important;place-items:center;width:44px;height:44px;min-height:44px;background:#161514ef;border:1px solid #78736c;text-decoration:none!important;font-size:26px}
+        .ys-v2 .ys-memory-pin{z-index:3;width:clamp(74px,10vw,138px);padding:4px;background:#171614;color:#eee8dd;border:1px solid #827d71!important;box-shadow:0 8px 25px #0009;text-decoration:none!important;min-height:0;transition:transform .2s;transform:translate(-50%,-50%)}.ys-v2 .ys-memory-pin:hover,.ys-v2 .ys-memory-pin:focus-visible{transform:translate(-50%,-50%) scale(1.1);z-index:5}.ys-v2 .ys-memory-pin:after{display:none}.ys-v2 .ys-memory-thumb{height:clamp(48px,7vw,105px)}.ys-v2 .ys-memory-thumb img{object-position:center 70%}.ys-v2 .ys-memory-pin .ys-pin-caption{font:12px/1.2 Georgia,serif;padding:3px 2px}.ys-pin-caption b{font:10px Arial;color:#b7b1a4}.ys-v2 .ys-memory-empty{background:#262522;color:#c3bdb3}.ys-detail .ys-memory-pin{width:clamp(100px,13vw,175px)}.ys-detail .ys-memory-thumb{height:clamp(70px,9vw,130px)}
+        .ys-chapter-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin-top:12px}.ys-v2 .ys-chapter-link{display:flex;align-items:center;gap:8px;color:#eee8dd;background:none;border-top:1px solid #37352f!important;padding:10px 2px;min-height:44px;text-align:left;text-decoration:none;font:14px/1.25 Georgia,serif}.ys-chapter-link span:first-child,.ys-chapter-link span:last-child{font:10px Arial;color:#a7a196}.ys-chapter-link span:nth-child(2){flex:1}.ys-chapter-link:hover{background:#282622}.ys-detail .ys-chapter-strip{grid-template-columns:repeat(3,minmax(0,1fr))}.ys-map-disclaimer{font:12px/1.5 Arial;color:#aaa69b;margin:12px 0}.ys-v2 .younger-self-film{grid-column:1/-1}.ys-v2 .younger-self-film summary{cursor:pointer;font:16px Georgia;margin-bottom:14px;color:#ddd7cb}
+        @media(max-width:850px){.younger-self.ys-v2{grid-template-columns:1fr}.ys-v2 .ys-memory-pin{width:clamp(70px,13vw,125px)}.ys-map-heading strong{font-size:22px}.ys-detail .ys-chapter-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:520px){.ys-map-frame{aspect-ratio:1400/1350}.ys-map-heading{padding:6px 8px;top:8px;left:8px}.ys-map-heading strong{font-size:17px}.ys-map-heading span{font-size:8px}.ys-v2 .ys-memory-pin{width:60px;padding:2px}.ys-v2 .ys-memory-thumb{height:37px}.ys-v2 .ys-memory-pin .ys-pin-caption{font-size:0;text-align:center;padding:2px}.ys-v2 .ys-pin-caption b{font-size:10px}.ys-map-foot{font-size:8px}.ys-map-foot a{font-size:8px}.ys-chapter-strip{gap:0 8px}.ys-v2 .ys-chapter-link{font-size:12px}.ys-map-expand{width:34px;height:34px;min-height:34px;font-size:20px}}
+        @media(prefers-reduced-motion:reduce){.ys-map-canvas{transition:none}}
       `}</style>
     </section>
   );
