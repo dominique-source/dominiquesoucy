@@ -233,7 +233,7 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
         @media(max-width:520px){.ys-preview-visuals{grid-template-columns:1fr;height:auto;gap:8px;overflow:visible}.ys-preview .ys-feature-portrait{height:340px}.ys-preview .ys-memory{height:auto}.ys-preview .ys-memory-pin{width:clamp(34px,10vw,52px)}.ys-preview .ys-memory-thumb{height:clamp(22px,7vw,34px)}}
 
         /* Quiet editorial treatment: available video, no continuous animation. */
-        .ys-v2 .ys-memory-pin.ys-video-ready{border-color:#e8e0d0!important;box-shadow:0 0 0 2px #e8e0d038,0 3px 16px #0009;z-index:4}
+        .ys-v2 .ys-memory-pin.ys-video-ready{border:2px solid #f0e8d9!important;box-shadow:0 0 0 2px #e8e0d065,0 3px 16px #0009;z-index:4}
         .ys-v2 .ys-memory-pin .ys-pin-play{position:absolute;display:grid;place-items:center;top:5px;right:5px;width:23px;height:23px;border:1px solid #e8e0d0;border-radius:50%;background:#141311df;color:#f3ede2;z-index:2;pointer-events:none}
         .ys-pin-play svg{width:14px;height:14px;display:block}
         .ys-v2 .ys-memory-pin .ys-pin-status{display:block;font:10px/1.2 Arial,sans-serif;letter-spacing:.015em;padding:1px 2px 3px;color:#9a958c}
