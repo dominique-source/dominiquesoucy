@@ -141,3 +141,22 @@
 @media (max-width: 650px) {
   .ml-discussion-card[data-vertical="true"] { flex-basis: calc((100% - .85rem) / 2); }
 }
+
+/* Compact discussion rail: keep the full vertical cover and never stack rows. */
+.ml-editorial .ml-discussion{margin-block:1.25rem;padding-top:8px}
+.ml-editorial .ml-discussion h3{margin:12px 0 6px}
+.ml-editorial .ml-discussion-intro{margin:6px 0 10px}
+.ml-editorial .ml-discussion-filters{gap:7px;margin:10px 0 12px}
+.ml-editorial .ml-discussion-filters button{padding:7px 13px;font-size:13px;min-height:36px}
+.ml-editorial .ml-discussion-grid{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-inline:contain;padding:2px 2px 10px;scrollbar-width:thin;scrollbar-color:#5d5e53 #151515}
+.ml-editorial .ml-discussion-card{flex:0 0 clamp(190px,20vw,250px);min-width:0;max-width:100%;scroll-snap-align:start}
+.ml-editorial .ml-discussion-card[data-vertical="true"]{flex:0 0 clamp(118px,12vw,154px)}
+.ml-editorial .ml-discussion-card:not([data-vertical="true"]) .ml-discussion-play{min-height:0;aspect-ratio:16/9;padding:.65rem}
+.ml-editorial .ml-discussion-card:not([data-vertical="true"]) .ml-discussion-copy strong{font-size:14px}
+.ml-editorial .ml-discussion-card[data-vertical="true"] .ml-discussion-play img{object-fit:contain;background:#090909}
+.ml-editorial .ml-discussion-card[data-vertical="true"] .ml-discussion-copy{padding:7px;gap:4px}
+.ml-editorial .ml-discussion-card[data-vertical="true"] .ml-discussion-copy span{font-size:9px;padding:2px 4px}
+.ml-editorial .ml-discussion-card[data-vertical="true"] .ml-discussion-copy strong{font-size:12px;line-height:1.25}
+.ml-editorial .ml-discussion-icon{width:28px;height:28px;font-size:12px}
+.ml-editorial .ml-discussion-parent{font-size:11px;padding:7px}
+@media(max-width:650px){.ml-editorial .ml-discussion-grid{gap:9px}.ml-editorial .ml-discussion-card[data-vertical="true"]{flex-basis:clamp(105px,34vw,132px)}.ml-editorial .ml-discussion-filters button{font-size:12px;padding:6px 10px}}
