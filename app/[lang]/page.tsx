@@ -1,4 +1,5 @@
 import { ImpactSection } from "@/components/impact-section";
+import { YoungerSelf } from "@/components/younger-self";
 import { MediaLibrary } from "@/components/media-library";
 import { CinematicHero } from "@/components/cinematic-hero";
 import { locale, dict } from "@/lib/i18n";
@@ -43,6 +44,7 @@ export default async function Home({
       <CinematicHero lang={lang} />
       <MediaLibrary lang={lang} />
       <ImpactSection lang={lang} />
+      <YoungerSelf lang={lang} />
       <section
         id="parcours"
         aria-label={archiveTitle}
