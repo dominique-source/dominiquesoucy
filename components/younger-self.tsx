@@ -202,6 +202,16 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
         .ys-preview .ys-map-expand{top:6px;right:6px;width:32px;height:32px;min-height:32px;font-size:18px}.ys-preview .ys-map-foot,.ys-preview .ys-map-foot a{font-size:8px}
         .ys-preview .ys-chapter-strip{display:none}
         @media(max-width:760px){.younger-self.ys-v2.ys-preview{grid-template-columns:1fr;gap:12px;padding:20px 16px}.ys-preview .younger-self-copy h2{font-size:clamp(2rem,7vw,3.25rem);max-width:none}.ys-preview .younger-self-note{margin:8px 0}.ys-preview .ys-chapter-count{display:inline-flex;margin:0 12px 0 0}.ys-preview .younger-self-copy>a{min-height:36px}.ys-preview-visuals{height:clamp(155px,45vw,250px);grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:8px}.ys-preview .ys-memory-pin{width:clamp(24px,7vw,45px);padding:1px}.ys-preview .ys-memory-thumb{height:clamp(15px,4.5vw,30px)}.ys-preview .ys-pin-caption b{font-size:8px}.ys-preview .ys-map-heading span{display:none}.ys-preview .ys-map-heading strong{font-size:12px}.ys-preview .ys-map-foot>span{display:none}}
+
+        /* Merge the original photograph into the map without altering its pixels. */
+        .ys-preview-visuals{position:relative;isolation:isolate;display:block;background:#121211;overflow:hidden}
+        .ys-preview .ys-memory{position:absolute;inset:0 0 0 32%;width:auto;height:100%;z-index:1}
+        .ys-preview .ys-map-frame{border:0;box-shadow:none}
+        .ys-preview .ys-feature-portrait{position:absolute;inset:0 auto 0 0;width:46%;z-index:2;pointer-events:none;background:transparent;overflow:hidden}
+        .ys-preview .ys-feature-portrait img{position:absolute!important;inset:auto auto 0 0!important;width:168%!important;height:auto!important;max-width:none!important;object-fit:contain;object-position:left bottom;clip-path:polygon(0% 35.4%,3% 34%,7% 33%,12% 32.6%,17% 32.8%,22% 34%,26% 36%,29% 39%,31% 42.5%,32.8% 47%,33% 51%,34.5% 53.5%,35% 58%,34% 60.5%,30.5% 62%,29% 65.5%,34% 68%,39% 72%,44% 77%,47% 82%,49% 89%,53% 94%,56.7% 97%,58% 100%,0% 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 91%,transparent 100%);filter:grayscale(1)}
+        .ys-preview .ys-map-heading{left:8px}
+        .ys-preview .ys-memory-pin{z-index:3}
+        @media(max-width:760px){.ys-preview .ys-memory{inset:0 0 0 28%}.ys-preview .ys-feature-portrait{width:48%}.ys-preview-visuals{height:clamp(170px,53vw,245px)}}
       `}</style>
     </section>
   );
