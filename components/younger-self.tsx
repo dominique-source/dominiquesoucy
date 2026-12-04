@@ -83,8 +83,9 @@ export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; epis
 }
 
 // Apple Maps links preserve the user-supplied locations. Coordinates are provisional.
-const memories = [
-  { fr:"Le 1387", en:"The 1387", lat:46.79350, lon:-71.25525, x:79,y:81, photo:"home", map:"q9w2jEkEgqPDMp" },
+type Memory = {fr:string;en:string;lat:number;lon:number;x:number;y:number;photo:string;map:string;video?:string;storyFr?:string;storyEn?:string};
+const memories: Memory[] = [
+  { fr:"Le 1387", en:"The 1387", lat:46.79350, lon:-71.25525, x:79,y:81, photo:"home", map:"q9w2jEkEgqPDMp", video:"episode-01.mp4", storyFr:"Message à moi-même (à 12 ans) — Part 1.", storyEn:"Message to my 12-year-old self — Part 1." },
   { fr:"La quincaillerie", en:"The hardware store", lat:46.79425,lon:-71.25610,x:84,y:44,photo:"quincaillerie.jpeg",map:"L0xwGmCLnJ_Q~6" },
   { fr:"L’école — La grille", en:"The school — The fence",lat:46.79424,lon:-71.25676,x:36,y:76,photo:"fence",map:"N6N-sMjK-EXPvH" },
   { fr:"Le Pomerleau", en:"Pomerleau",lat:46.79410,lon:-71.25585,x:80,y:63,photo:"store",map:"awcXr1xVwnw1SE" },
@@ -110,6 +111,7 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
   const [focus,setFocus]=useState<number|null>(null);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const chapter = memories[active];
+  const videoStatus = (m:Memory) => m.video ? (fr?"Vidéo disponible":"Video available") : (fr?"Vidéo à venir":"Video coming soon");
   function open(i: number) {
     setActive(i);
     if (book.current && !book.current.open) book.current.showModal();
@@ -143,9 +145,11 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
             {memories.map(m=>{const p=point(m);return <g key={m.map}><line x1={p[0]*10} y1={p[1]*10} x2={m.x*10} y2={m.y*10} stroke="#eee8dd" strokeWidth="1.4" vectorEffect="non-scaling-stroke" strokeDasharray="3 4"/><circle cx={p[0]*10} cy={p[1]*10} r="6" fill="#eee8dd" stroke="#161412" strokeWidth="2" vectorEffect="non-scaling-stroke"/></g>})}
           </svg>
           {memories.map((m,i)=>{
-            const inner=<>{thumb(m)}<span className="ys-pin-caption"><b>{memoryNo(i)}</b> {m[lang]}</span></>;
+            const inner=<>{thumb(m)}{m.video&&<span className="ys-pin-play" aria-hidden="true"><svg viewBox="0 0 12 12" fill="currentColor"><path d="M4 2.5 10 6 4 9.5Z"/></svg></span>}<span className="ys-pin-caption"><b>{memoryNo(i)}</b> {m[lang]}</span>{!compact&&<span className="ys-pin-status">{videoStatus(m)}</span>}</>;
             const style={left:m.x+"%",top:m.y+"%"};
-            return compact?<Link key={m.map} href={chapterHref(i)} className="ys-memory-pin" style={style} aria-label={memoryNo(i)+" — "+m[lang]}>{inner}</Link>:<button key={m.map} type="button" className="ys-memory-pin" style={style} onClick={()=>select(i)} aria-label={memoryNo(i)+" — "+m[lang]}>{inner}</button>;
+            const pinClass="ys-memory-pin"+(m.video?" ys-video-ready":"");
+            const label=memoryNo(i)+" — "+m[lang]+" — "+videoStatus(m);
+            return compact?<Link key={m.map} href={chapterHref(i)} className={pinClass} style={style} aria-label={label} title={videoStatus(m)}>{inner}</Link>:<button key={m.map} type="button" className={pinClass} style={style} onClick={()=>select(i)} aria-label={label} title={videoStatus(m)}>{inner}</button>;
           })}
         </div>
         <div className="ys-map-heading"><span>QUÉBEC · CANADA</span><strong>Saint-Sacrement</strong></div>
@@ -160,8 +164,8 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
         <article key={active} className="ys-memory-book">
           <button className="ys-memory-close" type="button" onClick={()=>book.current?.close()} aria-label={fr ? "Fermer le livre" : "Close the book"}>×</button>
           <div className="ys-memory-left"><span className="ys-kicker">{fr ? "CHAPITRE" : "CHAPTER"} {memoryNo(active)} / 07</span><h3>{chapter[lang]}</h3>{chapter.photo ? <div className="ys-book-photo"><Image src={photoPath(chapter.photo)} alt={chapter[lang]} fill sizes="(max-width: 700px) 85vw, 45vw"/></div> : <div className="ys-book-photo ys-memory-empty">{fr ? "Photographie originale à ajouter" : "Original photograph to be added"}</div>}<small>SAINT-SACREMENT · QUÉBEC</small></div>
-          <div className="ys-memory-right"><span className="ys-kicker">MESSAGE TO MY YOUNGER SELF</span><h3>{fr ? "Le récit." : "The story."}</h3><p>{active===0 ? (fr ? "Message à moi-même (à 12 ans) — Part 1." : "Message to my 12-year-old self — Part 1.") : (fr ? "Le récit de ce chapitre sera ajouté ici." : "This chapter’s story will be added here.")}</p>
-            {active===0 ? <video controls playsInline preload="none" poster={assets+"/home.webp"} src={assets+"/episode-01.mp4"} aria-label={fr?"Épisode 1":"Episode 1"}/> : <div className="ys-memory-player">▷<small>{fr ? "Vidéo ou narration à venir" : "Video or narration coming"}</small></div>}
+          <div className="ys-memory-right"><span className="ys-kicker">MESSAGE TO MY YOUNGER SELF</span><h3>{fr ? "Le récit." : "The story."}</h3><p>{(fr?chapter.storyFr:chapter.storyEn) ?? (fr ? "Le récit de ce chapitre sera ajouté ici." : "This chapter’s story will be added here.")}</p>
+            {chapter.video ? <video controls playsInline preload="none" poster={chapter.photo?photoPath(chapter.photo):undefined} src={assets+"/"+chapter.video} aria-label={chapter[lang]}/> : <div className="ys-memory-player">▷<small>{fr ? "Vidéo ou narration à venir" : "Video or narration coming"}</small></div>}
             <p className="ys-listen">{fr ? "Écouteurs recommandés." : "Headphones recommended."}</p><a href={"https://maps.apple/p/"+chapter.map} target="_blank" rel="noopener noreferrer">{fr ? "Voir le lieu dans Apple Plans ↗" : "View location in Apple Maps ↗"}</a>
             <nav aria-label={fr?"Navigation du livre":"Book navigation"}><button type="button" disabled={active===0} onClick={()=>open(active-1)}>← {fr?"Précédent":"Previous"}</button><button type="button" onClick={()=>book.current?.close()}>{fr?"Carte":"Map"}</button><button type="button" disabled={active===memories.length-1} onClick={()=>open(active+1)}>{fr?"Suivant":"Next"} →</button></nav>
           </div>
@@ -227,6 +231,16 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
         @media(min-width:1500px){.ys-preview .ys-memory-pin{width:clamp(52px,4vw,82px)}.ys-preview .ys-memory-thumb{height:clamp(35px,3vw,60px)}}
         @media(max-width:900px){.younger-self.ys-v2.ys-preview{grid-template-columns:1fr;gap:14px}.ys-preview-visuals{height:clamp(300px,52vw,480px)}.ys-preview .younger-self-copy h2{max-width:none}}
         @media(max-width:520px){.ys-preview-visuals{grid-template-columns:1fr;height:auto;gap:8px;overflow:visible}.ys-preview .ys-feature-portrait{height:340px}.ys-preview .ys-memory{height:auto}.ys-preview .ys-memory-pin{width:clamp(34px,10vw,52px)}.ys-preview .ys-memory-thumb{height:clamp(22px,7vw,34px)}}
+
+        /* Quiet editorial treatment: available video, no continuous animation. */
+        .ys-v2 .ys-memory-pin.ys-video-ready{border-color:#e8e0d0!important;box-shadow:0 0 0 2px #e8e0d038,0 3px 16px #0009;z-index:4}
+        .ys-v2 .ys-memory-pin .ys-pin-play{position:absolute;display:grid;place-items:center;top:5px;right:5px;width:23px;height:23px;border:1px solid #e8e0d0;border-radius:50%;background:#141311df;color:#f3ede2;z-index:2;pointer-events:none}
+        .ys-pin-play svg{width:14px;height:14px;display:block}
+        .ys-v2 .ys-memory-pin .ys-pin-status{display:block;font:10px/1.2 Arial,sans-serif;letter-spacing:.015em;padding:1px 2px 3px;color:#9a958c}
+        .ys-v2 .ys-video-ready .ys-pin-status{color:#eee8da}
+        .ys-preview .ys-memory-pin .ys-pin-play{width:17px;height:17px;top:3px;right:3px}
+        .ys-preview .ys-pin-play svg{width:11px;height:11px}
+        @media(max-width:520px){.ys-v2 .ys-memory-pin .ys-pin-status{font-size:7px;line-height:1.15;padding:1px 0 2px}.ys-v2 .ys-memory-pin .ys-pin-play{width:16px;height:16px;top:2px;right:2px}.ys-pin-play svg{width:10px;height:10px}}
       `}</style>
     </section>
   );
