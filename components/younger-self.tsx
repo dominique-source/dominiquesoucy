@@ -16,7 +16,7 @@ export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; epis
         {episode && <Link href={`/${lang}#message-to-my-younger-self`}>{fr ? "← Retour à l’accueil" : "← Back to home"}</Link>}
         <span className="ys-series-label">{fr ? "DOCUMENTAIRE AUTOBIOGRAPHIQUE" : "AUTOBIOGRAPHICAL DOCUMENTARY"}</span>
         {episode ? <h1 id="younger-self-title">{title}</h1> : <h2 id="younger-self-title">{title}</h2>}
-        <p className="younger-self-note">{fr ? "Une marche dans Saint-Sacrement, du 1387 au jeune Dominique." : "A walk through Saint-Sacrement, from 1387 back to my younger self."}</p>
+        <p className="younger-self-note">{fr ? "Une marche dans Saint-Sacrement, du 1387 au terrain de basket." : "A walk through Saint-Sacrement, from 1387 to the basketball court."}</p>
         <p className="ys-chapter-count"><strong>07</strong> {fr ? "lieux · sept chapitres" : "places · seven chapters"}</p>
         {episode && (
           <div style={{ display: "flex", alignItems: "center", gap: "clamp(.7rem, 2vw, 1.25rem)", margin: "0 0 1rem", maxWidth: "38rem" }}>
@@ -68,7 +68,10 @@ export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; epis
           <Link href={`/${lang}/message-to-my-younger-self#carte-des-souvenirs`}>{fr ? "Agrandir la carte ↗" : "Expand the map ↗"}</Link>
         )}
       </div>
-      <MemoryMap lang={lang} compact={!episode} />
+      {episode ? <MemoryMap lang={lang} compact={false} /> : <div className="ys-preview-visuals">
+        <div className="ys-feature-portrait"><Image src={assets+"/patinoire.jpeg"} alt={fr?"Dominique au parc Saint-Sacrement":"Dominique in Saint-Sacrement park"} fill sizes="(max-width: 700px) 90vw, 42vw" /></div>
+        <MemoryMap lang={lang} compact={true} />
+      </div>}
       {episode && (
         <details id="episode-1" className="younger-self-film"><summary>{fr ? "Regarder l’épisode 1 sans la carte" : "Watch episode 1 without the map"}</summary>
           <video controls playsInline preload="metadata" poster={`${assets}/home.webp`} aria-label={`${title} — ${fr ? "Épisode 1" : "Episode 1"}`}>
@@ -180,6 +183,21 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
         @media(max-width:850px){.younger-self.ys-v2{grid-template-columns:1fr}.ys-v2 .ys-memory-pin{width:clamp(70px,13vw,125px)}.ys-map-heading strong{font-size:22px}.ys-detail .ys-chapter-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
         @media(max-width:520px){.ys-map-frame{aspect-ratio:1400/1350}.ys-map-heading{padding:6px 8px;top:8px;left:8px}.ys-map-heading strong{font-size:17px}.ys-map-heading span{font-size:8px}.ys-v2 .ys-memory-pin{width:60px;padding:2px}.ys-v2 .ys-memory-thumb{height:37px}.ys-v2 .ys-memory-pin .ys-pin-caption{font-size:0;text-align:center;padding:2px}.ys-v2 .ys-pin-caption b{font-size:10px}.ys-map-foot{font-size:8px}.ys-map-foot a{font-size:8px}.ys-chapter-strip{gap:0 8px}.ys-v2 .ys-chapter-link{font-size:12px}.ys-map-expand{width:34px;height:34px;min-height:34px;font-size:20px}}
         @media(prefers-reduced-motion:reduce){.ys-map-canvas{transition:none}}
+
+        .younger-self.ys-v2.ys-preview{grid-template-columns:minmax(0,1fr);gap:clamp(18px,3vw,38px)}
+        .ys-preview .younger-self-copy{max-width:100%;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.7fr);column-gap:32px;align-items:center}
+        .ys-preview .ys-series-label{grid-column:1/-1}.ys-preview .younger-self-copy h2{grid-column:1;grid-row:2/5;margin:.25em 0;font-size:clamp(2.6rem,5.2vw,5.8rem);max-width:19ch}
+        .ys-preview .younger-self-note{grid-column:2;grid-row:2;margin:12px 0;font:italic clamp(17px,2vw,25px)/1.4 Georgia,serif;max-width:30ch}
+        .ys-preview .ys-chapter-count{grid-column:2;grid-row:3;margin:0}.ys-preview .younger-self-copy>a{grid-column:2;grid-row:4;justify-self:start}
+        .ys-preview-visuals{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.85fr);gap:clamp(12px,2vw,28px);align-items:center;min-width:0}
+        .ys-feature-portrait{position:relative;min-width:0;aspect-ratio:4/4.7;overflow:hidden;background:#151515}
+        .ys-feature-portrait img{object-fit:cover;object-position:center 54%;filter:grayscale(1)}
+        .ys-preview .ys-map-frame{aspect-ratio:1400/1100;box-shadow:none}
+        .ys-preview .ys-memory-pin{width:clamp(42px,5.3vw,82px);padding:3px}
+        .ys-preview .ys-memory-thumb{height:clamp(30px,4vw,55px)}
+        .ys-preview .ys-pin-caption{font-size:0!important;text-align:center}.ys-preview .ys-pin-caption b{font-size:10px}
+        .ys-preview .ys-chapter-strip{display:none}
+        @media(max-width:700px){.ys-preview .younger-self-copy{display:block}.ys-preview .younger-self-copy h2{max-width:none}.ys-preview-visuals{grid-template-columns:1fr;gap:14px}.ys-feature-portrait{aspect-ratio:4/4.2}.ys-preview .ys-memory-pin{width:clamp(48px,13vw,80px)}.ys-preview .ys-memory-thumb{height:clamp(33px,8vw,55px)}}
       `}</style>
     </section>
   );
