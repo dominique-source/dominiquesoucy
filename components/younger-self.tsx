@@ -18,9 +18,8 @@ export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; epis
         {episode ? <h1 id="younger-self-title">{title}</h1> : <h2 id="younger-self-title">{title}</h2>}
         <p className="younger-self-note">{fr ? "Une marche dans Saint-Sacrement, du 1387 au terrain de basket." : "A walk through Saint-Sacrement, from 1387 to the basketball court."}</p>
         <p className="ys-chapter-count"><strong>07</strong> {fr ? "lieux · sept chapitres" : "places · seven chapters"}</p>
-        {episode && (
-          <div style={{ display: "flex", alignItems: "center", gap: "clamp(.7rem, 2vw, 1.25rem)", margin: "0 0 1rem", maxWidth: "38rem" }}>
-            <svg aria-hidden="true" viewBox="0 0 180 96" width="180" height="96" style={{ width: "clamp(100px, 15vw, 180px)", height: "auto", flexShrink: 0 }}>
+        <div className="ys-headphone-note">
+            <svg aria-hidden="true" viewBox="0 0 180 96" width="180" height="96">
               <defs>
                 <linearGradient id="ys-earbud" x1="0" y1="0" x2="1" y2="1">
                   <stop stopColor="#fffdf7"/><stop offset=".52" stopColor="#e6e0d6"/><stop offset="1" stopColor="#99938b"/>
@@ -57,11 +56,10 @@ export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; epis
                 </g>
               </g>
             </svg>
-            <p style={{ margin: 0, borderInlineStart: "1px solid rgba(244,237,225,.55)", paddingInlineStart: "clamp(.7rem, 2vw, 1.25rem)", font: "italic 400 clamp(1rem, 1.5vw, 1.4rem)/1.35 Georgia, serif", color: "inherit" }}>
+            <p>
               {fr ? "Le port d’écouteurs est recommandé pour écouter cette section." : "Headphones are recommended when listening to this section."}
             </p>
           </div>
-        )}
         {episode ? (
           <a href="#carte-des-souvenirs">{fr ? "Choisir un souvenir ↓" : "Choose a memory ↓"}</a>
         ) : (
@@ -208,10 +206,20 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
         .ys-preview .ys-memory{position:absolute;inset:0 0 0 32%;width:auto;height:100%;z-index:1}
         .ys-preview .ys-map-frame{border:0;box-shadow:none}
         .ys-preview .ys-feature-portrait{position:absolute;inset:0 auto 0 0;width:46%;z-index:2;pointer-events:none;background:transparent;overflow:hidden}
-        .ys-preview .ys-feature-portrait img{position:absolute!important;inset:auto auto 0 0!important;width:168%!important;height:auto!important;max-width:none!important;object-fit:contain;object-position:left bottom;clip-path:polygon(0% 35.4%,3% 34%,7% 33%,12% 32.6%,17% 32.8%,22% 34%,26% 36%,29% 39%,31% 42.5%,32.8% 47%,33% 51%,34.5% 53.5%,35% 58%,34% 60.5%,30.5% 62%,29% 65.5%,34% 68%,39% 72%,44% 77%,47% 82%,49% 89%,53% 94%,56.7% 97%,58% 100%,0% 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 91%,transparent 100%);filter:grayscale(1)}
+        .ys-preview .ys-feature-portrait img{position:absolute!important;inset:auto auto -34% 0!important;width:auto!important;height:195%!important;max-width:none!important;object-fit:contain;object-position:left bottom;clip-path:polygon(0% 35.4%,3% 34%,7% 33%,12% 32.6%,17% 32.8%,22% 34%,26% 36%,29% 39%,31% 42.5%,32.8% 47%,33% 51%,34.5% 53.5%,35% 58%,34% 60.5%,30.5% 62%,29% 65.5%,34% 68%,39% 72%,44% 77%,47% 82%,49% 89%,53% 94%,56.7% 97%,58% 100%,0% 100%);filter:grayscale(1)}
         .ys-preview .ys-map-heading{left:8px}
         .ys-preview .ys-memory-pin{z-index:3}
         @media(max-width:760px){.ys-preview .ys-memory{inset:0 0 0 28%}.ys-preview .ys-feature-portrait{width:48%}.ys-preview-visuals{height:clamp(170px,53vw,245px)}}
+
+        /* Face-first composition, retaining the original photo and its silhouette. */
+        .ys-preview .ys-feature-portrait{mask-image:linear-gradient(to bottom,#000 0%,#000 84%,transparent 100%)}
+        .ys-headphone-note{display:flex;align-items:center;gap:clamp(10px,1.6vw,22px);margin:12px 0 16px;max-width:38rem}
+        .ys-headphone-note>svg{width:clamp(100px,15vw,180px);height:auto;flex-shrink:0}
+        .ys-headphone-note>p{margin:0;border-inline-start:1px solid #f4ede188;padding-inline-start:clamp(10px,1.6vw,22px);font:italic 400 clamp(1rem,1.5vw,1.4rem)/1.35 Georgia,serif;color:inherit}
+        .ys-preview .ys-headphone-note{gap:10px;margin:10px 0 4px;max-width:32rem}
+        .ys-preview .ys-headphone-note>svg{width:clamp(78px,8vw,120px)}
+        .ys-preview .ys-headphone-note>p{padding-inline-start:10px;font:italic 400 clamp(12px,1.1vw,17px)/1.3 Georgia,serif}
+        @media(max-width:760px){.ys-preview .ys-feature-portrait img{height:185%!important;bottom:-30%!important}.ys-preview .ys-headphone-note{margin:8px 0}.ys-preview .ys-headphone-note>svg{width:82px}.ys-preview .ys-headphone-note>p{font-size:13px}}
       `}</style>
     </section>
   );
