@@ -14,7 +14,7 @@ export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; epis
     <section id="message-to-my-younger-self" className={"younger-self ys-v2 "+(episode?"ys-detail":"ys-preview")} aria-labelledby="younger-self-title">
       <div className="younger-self-copy">
         {episode && <Link href={`/${lang}#message-to-my-younger-self`}>{fr ? "← Retour à l’accueil" : "← Back to home"}</Link>}
-        <span className="ys-series-label">{fr ? "LES ÂGES · DOCUMENTAIRE AUTOBIOGRAPHIQUE" : "THE AGES · AUTOBIOGRAPHICAL DOCUMENTARY"}</span>
+        <span className="ys-series-label">{fr ? "DOCUMENTAIRE AUTOBIOGRAPHIQUE" : "AUTOBIOGRAPHICAL DOCUMENTARY"}</span>
         {episode ? <h1 id="younger-self-title">{title}</h1> : <h2 id="younger-self-title">{title}</h2>}
         <p className="younger-self-note">{fr ? "Une marche dans Saint-Sacrement, du 1387 au jeune Dominique." : "A walk through Saint-Sacrement, from 1387 back to my younger self."}</p>
         <p className="ys-chapter-count"><strong>07</strong> {fr ? "lieux · sept chapitres" : "places · seven chapters"}</p>
