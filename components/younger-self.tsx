@@ -84,11 +84,11 @@ export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; epis
 // Apple Maps links preserve the user-supplied locations. Coordinates are provisional.
 const memories = [
   { fr:"Le 1387", en:"The 1387", lat:46.79350, lon:-71.25525, x:79,y:81, photo:"home", map:"q9w2jEkEgqPDMp" },
-  { fr:"La quincaillerie", en:"The hardware store", lat:46.79425,lon:-71.25610,x:84,y:44,photo:"",map:"L0xwGmCLnJ_Q~6" },
+  { fr:"La quincaillerie", en:"The hardware store", lat:46.79425,lon:-71.25610,x:84,y:44,photo:"quincaillerie.jpeg",map:"L0xwGmCLnJ_Q~6" },
   { fr:"L’école — La grille", en:"The school — The fence",lat:46.79424,lon:-71.25676,x:36,y:76,photo:"fence",map:"N6N-sMjK-EXPvH" },
   { fr:"Le Pomerleau", en:"Pomerleau",lat:46.79410,lon:-71.25585,x:80,y:63,photo:"store",map:"awcXr1xVwnw1SE" },
-  { fr:"La patinoire", en:"The ice rink",lat:46.79602,lon:-71.2577,x:15,y:45,photo:"",map:"iVPCsnJ0n47yXg" },
-  { fr:"L’ancien terrain de basketball", en:"The old basketball court",lat:46.79606,lon:-71.25796,x:17,y:20,photo:"",map:"9dThXNS96AJ5cK" },
+  { fr:"La patinoire", en:"The ice rink",lat:46.79602,lon:-71.2577,x:15,y:45,photo:"patinoire.jpeg",map:"iVPCsnJ0n47yXg" },
+  { fr:"L’ancien terrain de basketball", en:"The old basketball court",lat:46.79606,lon:-71.25796,x:17,y:20,photo:"basketball.jpeg",map:"9dThXNS96AJ5cK" },
   { fr:"Le skatepark", en:"The skatepark",lat:46.79628,lon:-71.25751,x:53,y:20,photo:"park",map:"4f4GXUjuMH36Dx" },
 ];
 const tileZoom=18, mapWidth=1400, mapHeight=1100;
@@ -128,8 +128,9 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
   },[compact]);
   const focal=focus===null?null:point(memories[focus]);
   const chapterHref=(i:number)=>`/${lang}/message-to-my-younger-self#souvenir-${memoryNo(i)}`;
+  const photoPath = (photo:string) => assets+"/"+(photo.endsWith(".jpeg")?photo:photo+".webp");
   const thumb = (m: typeof memories[number]) => m.photo
-    ? <span className="ys-memory-thumb"><Image src={assets + "/" + m.photo + ".webp"} alt="" fill sizes="140px"/></span>
+    ? <span className="ys-memory-thumb"><Image src={photoPath(m.photo)} alt="" fill sizes="140px"/></span>
     : <span className="ys-memory-thumb ys-memory-empty">{fr ? "Photo à venir" : "Photo coming"}</span>;
   return (
     <section className="ys-memory" id="carte-des-souvenirs" aria-labelledby="ys-memory-heading">
@@ -157,7 +158,7 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
       {!compact && <dialog ref={book} onClose={()=>book.current?.querySelector("video")?.pause()} className="ys-memory-dialog" onClick={e=>{if(e.target===e.currentTarget)book.current?.close()}} aria-label={fr ? "Chapitre du récit" : "Story chapter"}>
         <article key={active} className="ys-memory-book">
           <button className="ys-memory-close" type="button" onClick={()=>book.current?.close()} aria-label={fr ? "Fermer le livre" : "Close the book"}>×</button>
-          <div className="ys-memory-left"><span className="ys-kicker">{fr ? "CHAPITRE" : "CHAPTER"} {memoryNo(active)} / 07</span><h3>{chapter[lang]}</h3>{chapter.photo ? <div className="ys-book-photo"><Image src={assets+"/"+chapter.photo+".webp"} alt={chapter[lang]} fill sizes="(max-width: 700px) 85vw, 45vw"/></div> : <div className="ys-book-photo ys-memory-empty">{fr ? "Photographie originale à ajouter" : "Original photograph to be added"}</div>}<small>SAINT-SACREMENT · QUÉBEC</small></div>
+          <div className="ys-memory-left"><span className="ys-kicker">{fr ? "CHAPITRE" : "CHAPTER"} {memoryNo(active)} / 07</span><h3>{chapter[lang]}</h3>{chapter.photo ? <div className="ys-book-photo"><Image src={photoPath(chapter.photo)} alt={chapter[lang]} fill sizes="(max-width: 700px) 85vw, 45vw"/></div> : <div className="ys-book-photo ys-memory-empty">{fr ? "Photographie originale à ajouter" : "Original photograph to be added"}</div>}<small>SAINT-SACREMENT · QUÉBEC</small></div>
           <div className="ys-memory-right"><span className="ys-kicker">MESSAGE TO MY YOUNGER SELF</span><h3>{fr ? "Le récit." : "The story."}</h3><p>{active===0 ? (fr ? "Message à moi-même (à 12 ans) — Part 1." : "Message to my 12-year-old self — Part 1.") : (fr ? "Le récit de ce chapitre sera ajouté ici." : "This chapter’s story will be added here.")}</p>
             {active===0 ? <video controls playsInline preload="none" poster={assets+"/home.webp"} src={assets+"/episode-01.mp4"} aria-label={fr?"Épisode 1":"Episode 1"}/> : <div className="ys-memory-player">▷<small>{fr ? "Vidéo ou narration à venir" : "Video or narration coming"}</small></div>}
             <p className="ys-listen">{fr ? "Écouteurs recommandés." : "Headphones recommended."}</p><a href={"https://maps.apple/p/"+chapter.map} target="_blank" rel="noopener noreferrer">{fr ? "Voir le lieu dans Apple Plans ↗" : "View location in Apple Maps ↗"}</a>
