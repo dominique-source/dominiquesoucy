@@ -212,7 +212,12 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
         @media(max-width:760px){.ys-preview .ys-memory{inset:0 0 0 28%}.ys-preview .ys-feature-portrait{width:48%}.ys-preview-visuals{height:clamp(170px,53vw,245px)}}
 
         /* Face-first composition, retaining the original photo and its silhouette. */
-        .ys-preview .ys-feature-portrait{mask-image:linear-gradient(to bottom,#000 0%,#000 84%,transparent 100%)}
+        .ys-preview .ys-feature-portrait{
+          -webkit-mask-image:linear-gradient(to right,transparent 0%,#000 13%,#000 100%),linear-gradient(to bottom,#000 0%,#000 84%,transparent 100%);
+          -webkit-mask-composite:source-in;
+          mask-image:linear-gradient(to right,transparent 0%,#000 13%,#000 100%),linear-gradient(to bottom,#000 0%,#000 84%,transparent 100%);
+          mask-composite:intersect;
+        }
         .ys-headphone-note{display:flex;align-items:center;gap:clamp(10px,1.6vw,22px);margin:12px 0 16px;max-width:38rem}
         .ys-headphone-note>svg{width:clamp(100px,15vw,180px);height:auto;flex-shrink:0}
         .ys-headphone-note>p{margin:0;border-inline-start:1px solid #f4ede188;padding-inline-start:clamp(10px,1.6vw,22px);font:italic 400 clamp(1rem,1.5vw,1.4rem)/1.35 Georgia,serif;color:inherit}
