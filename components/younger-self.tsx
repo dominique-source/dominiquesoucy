@@ -67,7 +67,7 @@ export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; epis
         )}
       </div>
       {episode ? <MemoryMap lang={lang} compact={false} /> : <div className="ys-preview-visuals">
-        <div className="ys-feature-portrait"><Image src={assets+"/patinoire.jpeg"} alt={fr?"Dominique au parc Saint-Sacrement":"Dominique in Saint-Sacrement park"} fill sizes="(max-width: 700px) 90vw, 42vw" /></div>
+        <div className="ys-feature-portrait"><Image src={assets+"/store.webp"} alt={fr?"Dominique devant l’épicerie Pomerleau":"Dominique outside Pomerleau grocery store"} fill sizes="(max-width: 760px) 90vw, 37vw" /></div>
         <MemoryMap lang={lang} compact={true} />
       </div>}
       {episode && (
@@ -201,30 +201,32 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
         .ys-preview .ys-chapter-strip{display:none}
         @media(max-width:760px){.younger-self.ys-v2.ys-preview{grid-template-columns:1fr;gap:12px;padding:20px 16px}.ys-preview .younger-self-copy h2{font-size:clamp(2rem,7vw,3.25rem);max-width:none}.ys-preview .younger-self-note{margin:8px 0}.ys-preview .ys-chapter-count{display:inline-flex;margin:0 12px 0 0}.ys-preview .younger-self-copy>a{min-height:36px}.ys-preview-visuals{height:clamp(155px,45vw,250px);grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:8px}.ys-preview .ys-memory-pin{width:clamp(24px,7vw,45px);padding:1px}.ys-preview .ys-memory-thumb{height:clamp(15px,4.5vw,30px)}.ys-preview .ys-pin-caption b{font-size:8px}.ys-preview .ys-map-heading span{display:none}.ys-preview .ys-map-heading strong{font-size:12px}.ys-preview .ys-map-foot>span{display:none}}
 
-        /* Merge the original photograph into the map without altering its pixels. */
-        .ys-preview-visuals{position:relative;isolation:isolate;display:block;background:#121211;overflow:hidden}
-        .ys-preview .ys-memory{position:absolute;inset:0 0 0 32%;width:auto;height:100%;z-index:1}
-        .ys-preview .ys-map-frame{border:0;box-shadow:none}
-        .ys-preview .ys-feature-portrait{position:absolute;inset:0 auto 0 0;width:46%;z-index:2;pointer-events:none;background:transparent;overflow:hidden}
-        .ys-preview .ys-feature-portrait img{position:absolute!important;inset:auto auto -34% 0!important;width:auto!important;height:195%!important;max-width:none!important;object-fit:contain;object-position:left bottom;clip-path:polygon(0% 35.4%,3% 34%,7% 33%,12% 32.6%,17% 32.8%,22% 34%,26% 36%,29% 39%,31% 42.5%,32.8% 47%,33% 51%,34.5% 53.5%,35% 58%,34% 60.5%,30.5% 62%,29% 65.5%,34% 68%,39% 72%,44% 77%,47% 82%,49% 89%,53% 94%,56.7% 97%,58% 100%,0% 100%);filter:grayscale(1)}
-        .ys-preview .ys-map-heading{left:8px}
-        .ys-preview .ys-memory-pin{z-index:3}
-        @media(max-width:760px){.ys-preview .ys-memory{inset:0 0 0 28%}.ys-preview .ys-feature-portrait{width:48%}.ys-preview-visuals{height:clamp(170px,53vw,245px)}}
-
-        /* Face-first composition, retaining the original photo and its silhouette. */
-        .ys-preview .ys-feature-portrait{
-          -webkit-mask-image:linear-gradient(to right,transparent 0%,#000 13%,#000 100%),linear-gradient(to bottom,#000 0%,#000 84%,transparent 100%);
-          -webkit-mask-composite:source-in;
-          mask-image:linear-gradient(to right,transparent 0%,#000 13%,#000 100%),linear-gradient(to bottom,#000 0%,#000 84%,transparent 100%);
-          mask-composite:intersect;
-        }
         .ys-headphone-note{display:flex;align-items:center;gap:clamp(10px,1.6vw,22px);margin:12px 0 16px;max-width:38rem}
         .ys-headphone-note>svg{width:clamp(100px,15vw,180px);height:auto;flex-shrink:0}
         .ys-headphone-note>p{margin:0;border-inline-start:1px solid #f4ede188;padding-inline-start:clamp(10px,1.6vw,22px);font:italic 400 clamp(1rem,1.5vw,1.4rem)/1.35 Georgia,serif;color:inherit}
         .ys-preview .ys-headphone-note{gap:10px;margin:10px 0 4px;max-width:32rem}
         .ys-preview .ys-headphone-note>svg{width:clamp(78px,8vw,120px)}
         .ys-preview .ys-headphone-note>p{padding-inline-start:10px;font:italic 400 clamp(12px,1.1vw,17px)/1.3 Georgia,serif}
-        @media(max-width:760px){.ys-preview .ys-feature-portrait img{height:185%!important;bottom:-30%!important}.ys-preview .ys-headphone-note{margin:8px 0}.ys-preview .ys-headphone-note>svg{width:82px}.ys-preview .ys-headphone-note>p{font-size:13px}}
+        @media(max-width:760px){.ys-preview .ys-headphone-note{margin:8px 0}.ys-preview .ys-headphone-note>svg{width:82px}.ys-preview .ys-headphone-note>p{font-size:13px}}
+
+        /* Documentary cover: real photograph, soft edges, live map. */
+        .younger-self.ys-v2.ys-preview{grid-template-columns:minmax(0,.39fr) minmax(0,1fr);gap:0;padding:clamp(20px,3vw,48px) clamp(20px,3vw,48px);background:#121211}
+        .ys-preview .younger-self-copy{position:relative;z-index:3;padding-right:clamp(8px,1vw,18px)}
+        .ys-preview .younger-self-copy h2{font-size:clamp(2.25rem,3.65vw,5.3rem);max-width:15ch}
+        .ys-preview-visuals{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);align-items:center;gap:clamp(8px,1vw,18px);height:clamp(360px,36vw,640px);min-width:0;overflow:hidden;background:#121211}
+        .ys-preview .ys-feature-portrait{position:relative;inset:auto;width:100%;height:100%;min-width:0;overflow:hidden;pointer-events:none;background:transparent;
+          -webkit-mask-image:linear-gradient(to right,transparent 0%,#000 19%,#000 87%,transparent 100%),linear-gradient(to bottom,transparent 0%,#000 7%,#000 83%,transparent 100%);
+          -webkit-mask-composite:source-in;
+          mask-image:linear-gradient(to right,transparent 0%,#000 19%,#000 87%,transparent 100%),linear-gradient(to bottom,transparent 0%,#000 7%,#000 83%,transparent 100%);
+          mask-composite:intersect;
+        }
+        .ys-preview .ys-feature-portrait img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:contain;object-position:center center;clip-path:none;filter:grayscale(1)}
+        .ys-preview .ys-memory{position:relative;inset:auto;width:100%;height:auto;min-width:0;z-index:2}
+        .ys-preview .ys-map-frame{height:auto;aspect-ratio:1400/1100;border:1px solid #383632;box-shadow:none}
+        .ys-preview .ys-map-heading{left:8px}
+        @media(min-width:1500px){.ys-preview .ys-memory-pin{width:clamp(52px,4vw,82px)}.ys-preview .ys-memory-thumb{height:clamp(35px,3vw,60px)}}
+        @media(max-width:900px){.younger-self.ys-v2.ys-preview{grid-template-columns:1fr;gap:14px}.ys-preview-visuals{height:clamp(300px,52vw,480px)}.ys-preview .younger-self-copy h2{max-width:none}}
+        @media(max-width:520px){.ys-preview-visuals{grid-template-columns:1fr;height:auto;gap:8px;overflow:visible}.ys-preview .ys-feature-portrait{height:340px}.ys-preview .ys-memory{height:auto}.ys-preview .ys-memory-pin{width:clamp(34px,10vw,52px)}.ys-preview .ys-memory-thumb{height:clamp(22px,7vw,34px)}}
       `}</style>
     </section>
   );
