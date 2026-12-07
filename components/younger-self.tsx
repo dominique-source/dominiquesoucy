@@ -1,12 +1,38 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { track } from "@vercel/analytics";
 import Image from "next/image";
 import Link from "next/link";
 import "./younger-self.css";
 
 const title = "Message to My Younger Self";
 const assets = "/assets/younger-self";
+
+const videoMilestones = new WeakMap<HTMLVideoElement, Set<string>>();
+
+function trackPlayback(event: SyntheticEvent<HTMLVideoElement>, episode: string) {
+  const video = event.currentTarget;
+  const sent = videoMilestones.get(video) ?? new Set<string>();
+  videoMilestones.set(video, sent);
+  function record(milestone: string) {
+    if (sent.has(milestone)) return;
+    sent.add(milestone);
+    track("younger_self_playback", { episode, milestone });
+  }
+  if (event.type === "playing") record("started");
+  if (!sent.has("started")) return;
+
+  let watched = 0;
+  for (let i = 0; i < video.played.length; i++) {
+    watched += video.played.end(i) - video.played.start(i);
+  }
+  if (watched >= 30) record("30_seconds");
+  if (Number.isFinite(video.duration) && video.duration > 0) {
+    if (watched >= video.duration / 2) record("half");
+    if (event.type === "ended" && watched >= video.duration * 0.95) record("completed");
+  }
+}
 
 export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; episode?: boolean }) {
   const fr = lang === "fr";
@@ -72,7 +98,7 @@ export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; epis
       </div>}
       {episode && (
         <details id="episode-1" className="younger-self-film"><summary>{fr ? "Regarder l’épisode 1 sans la carte" : "Watch episode 1 without the map"}</summary>
-          <video controls playsInline preload="metadata" poster={`${assets}/home.webp`} aria-label={`${title} — ${fr ? "Épisode 1" : "Episode 1"}`}>
+          <video onPlaying={(event) => trackPlayback(event, "01")} onTimeUpdate={(event) => trackPlayback(event, "01")} onEnded={(event) => trackPlayback(event, "01")} controls playsInline preload="metadata" poster={`${assets}/home.webp`} aria-label={`${title} — ${fr ? "Épisode 1" : "Episode 1"}`}>
             <source src={`${assets}/episode-01.mp4`} type="video/mp4" />
             {fr ? "Ton navigateur ne peut pas lire la vidéo." : "Your browser cannot play this video."}
           </video>
@@ -169,7 +195,7 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
           <button className="ys-memory-close" type="button" onClick={()=>book.current?.close()} aria-label={fr ? "Fermer le livre" : "Close the book"}>×</button>
           <div className="ys-memory-left"><span className="ys-kicker">{fr ? "CHAPITRE" : "CHAPTER"} {memoryNo(active)} / 07</span><h3>{chapter[lang]}</h3>{chapter.photo ? <div className="ys-book-photo"><Image src={photoPath(chapter.photo)} alt={chapter[lang]} fill sizes="(max-width: 700px) 85vw, 45vw"/></div> : <div className="ys-book-photo ys-memory-empty">{fr ? "Photographie originale à ajouter" : "Original photograph to be added"}</div>}<small>SAINT-SACREMENT · QUÉBEC</small></div>
           <div className="ys-memory-right"><span className="ys-kicker">MESSAGE TO MY YOUNGER SELF</span><h3>{fr ? "Le récit." : "The story."}</h3><p>{(fr?chapter.storyFr:chapter.storyEn) ?? (fr ? "Le récit de ce chapitre sera ajouté ici." : "This chapter’s story will be added here.")}</p>
-            {chapter.video ? <video controls playsInline preload="none" poster={chapter.photo?photoPath(chapter.photo):undefined} src={chapter.video} aria-label={chapter[lang]}/> : <div className="ys-memory-player">▷<small>{fr ? "Vidéo ou narration à venir" : "Video or narration coming"}</small></div>}
+            {chapter.video ? <video onPlaying={(event) => trackPlayback(event, memoryNo(active))} onTimeUpdate={(event) => trackPlayback(event, memoryNo(active))} onEnded={(event) => trackPlayback(event, memoryNo(active))} controls playsInline preload="none" poster={chapter.photo?photoPath(chapter.photo):undefined} src={chapter.video} aria-label={chapter[lang]}/> : <div className="ys-memory-player">▷<small>{fr ? "Vidéo ou narration à venir" : "Video or narration coming"}</small></div>}
             <p className="ys-listen">{fr ? "Écouteurs recommandés." : "Headphones recommended."}</p><a href={"https://maps.apple/p/"+chapter.map} target="_blank" rel="noopener noreferrer">{fr ? "Voir le lieu dans Apple Plans ↗" : "View location in Apple Maps ↗"}</a>
             <nav aria-label={fr?"Navigation du livre":"Book navigation"}><button type="button" disabled={active===0} onClick={()=>open(active-1)}>← {fr?"Précédent":"Previous"}</button><button type="button" onClick={()=>book.current?.close()}>{fr?"Carte":"Map"}</button><button type="button" disabled={active===memories.length-1} onClick={()=>open(active+1)}>{fr?"Suivant":"Next"} →</button></nav>
           </div>

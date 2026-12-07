@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import { headers } from "next/headers";
 import localFont from "next/font/local";
 import type { Viewport } from "next";
@@ -54,7 +55,7 @@ export default async function RootLayout({
       data-scroll-behavior="smooth"
       className={`${display.variable} ${sans.variable}`}
     >
-      <body>{children}</body>
+      <body>{children}<Analytics /></body>
     </html>
   );
 }
