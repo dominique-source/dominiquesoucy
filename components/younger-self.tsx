@@ -83,10 +83,10 @@ export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; epis
 }
 
 // Apple Maps links preserve the user-supplied locations. Coordinates are provisional.
-type Memory = {fr:string;en:string;lat:number;lon:number;x:number;y:number;photo:string;map:string;video?:string;storyFr?:string;storyEn?:string};
+type Memory = {fr:string;en:string;lat:number;lon:number;x:number;y:number;photo:string;map:string;video?:string;upcomingEpisode?:number;storyFr?:string;storyEn?:string};
 const memories: Memory[] = [
   { fr:"Le 1387", en:"The 1387", lat:46.79350, lon:-71.25525, x:79,y:81, photo:"home", map:"q9w2jEkEgqPDMp", video:"episode-01.mp4", storyFr:"Message à moi-même (à 12 ans) — Part 1.", storyEn:"Message to my 12-year-old self — Part 1." },
-  { fr:"La quincaillerie", en:"The hardware store", lat:46.79425,lon:-71.25610,x:84,y:44,photo:"quincaillerie.jpeg",map:"L0xwGmCLnJ_Q~6" },
+  { fr:"La quincaillerie", en:"The hardware store", lat:46.79425,lon:-71.25610,x:84,y:44,photo:"quincaillerie.jpeg",map:"L0xwGmCLnJ_Q~6",upcomingEpisode:2,storyFr:"Le deuxième épisode sera disponible ici.",storyEn:"The second episode will be available here." },
   { fr:"L’école — La grille", en:"The school — The fence",lat:46.79424,lon:-71.25676,x:36,y:76,photo:"fence",map:"N6N-sMjK-EXPvH" },
   { fr:"Le Pomerleau", en:"Pomerleau",lat:46.79410,lon:-71.25585,x:80,y:63,photo:"store",map:"awcXr1xVwnw1SE" },
   { fr:"La patinoire", en:"The ice rink",lat:46.79602,lon:-71.2577,x:15,y:45,photo:"patinoire.jpeg",map:"iVPCsnJ0n47yXg" },
@@ -111,7 +111,11 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
   const [focus,setFocus]=useState<number|null>(null);
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
   const chapter = memories[active];
-  const videoStatus = (m:Memory) => m.video ? (fr?"Vidéo disponible":"Video available") : (fr?"Vidéo à venir":"Video coming soon");
+  const videoStatus = (m: Memory) => {
+    if (m.video) return fr ? "Vidéo disponible" : "Video available";
+    if (m.upcomingEpisode) return fr ? `Épisode ${m.upcomingEpisode} à venir` : `Episode ${m.upcomingEpisode} coming soon`;
+    return fr ? "Vidéo à venir" : "Video coming soon";
+  };
   function open(i: number) {
     setActive(i);
     if (book.current && !book.current.open) book.current.showModal();
@@ -147,7 +151,7 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
           {memories.map((m,i)=>{
             const inner=<>{thumb(m)}{m.video&&<span className="ys-pin-play" aria-hidden="true"><svg viewBox="0 0 12 12" fill="currentColor"><path d="M4 2.5 10 6 4 9.5Z"/></svg></span>}<span className="ys-pin-caption"><b>{memoryNo(i)}</b> {m[lang]}</span>{!compact&&<span className="ys-pin-status">{videoStatus(m)}</span>}</>;
             const style={left:m.x+"%",top:m.y+"%"};
-            const pinClass="ys-memory-pin"+(m.video?" ys-video-ready":"");
+            const pinClass = "ys-memory-pin" + (m.video ? " ys-video-ready" : m.upcomingEpisode ? " ys-video-upcoming" : "");
             const label=memoryNo(i)+" — "+m[lang]+" — "+videoStatus(m);
             return compact?<Link key={m.map} href={chapterHref(i)} className={pinClass} style={style} aria-label={label} title={videoStatus(m)}>{inner}</Link>:<button key={m.map} type="button" className={pinClass} style={style} onClick={()=>select(i)} aria-label={label} title={videoStatus(m)}>{inner}</button>;
           })}
@@ -238,6 +242,10 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
         .ys-pin-play svg{width:14px;height:14px;display:block}
         .ys-v2 .ys-memory-pin .ys-pin-status{display:block;font:10px/1.2 Arial,sans-serif;letter-spacing:.015em;padding:1px 2px 3px;color:#9a958c}
         .ys-v2 .ys-video-ready .ys-pin-status{color:#eee8da}
+        .ys-v2 .ys-memory-pin.ys-video-upcoming{border-color:#ad9871!important}
+        .ys-v2 .ys-memory-pin.ys-video-upcoming::after{display:block;top:7px;right:7px;bottom:auto;left:auto;width:7px;height:7px;border-radius:50%;background:#d9bd85;box-shadow:0 0 0 3px #171614;pointer-events:none}
+        .ys-v2 .ys-video-upcoming .ys-pin-status{color:#e0c89a}
+        .ys-preview .ys-memory-pin.ys-video-upcoming::after{top:4px;right:4px;width:5px;height:5px}
         .ys-preview .ys-memory-pin .ys-pin-play{width:17px;height:17px;top:3px;right:3px}
         .ys-preview .ys-pin-play svg{width:11px;height:11px}
         @media(max-width:520px){.ys-v2 .ys-memory-pin .ys-pin-status{font-size:7px;line-height:1.15;padding:1px 0 2px}.ys-v2 .ys-memory-pin .ys-pin-play{width:16px;height:16px;top:2px;right:2px}.ys-pin-play svg{width:10px;height:10px}}
