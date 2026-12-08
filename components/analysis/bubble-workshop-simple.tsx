@@ -271,7 +271,10 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         if(!response.ok)throw Error("REPORTER_PORTRAIT_UNAVAILABLE");
         portraitFile=new File([await response.blob()],"reporter.png",{type:"image/png"});
       }
-      const graphic=await createTransparentBubblePng({style:selectedStyle,question:previewQuestion,caption:previewCaption,widthPercent:bubbleWidth,textSize,portraitWidth,
+      const graphic=await createTransparentBubblePng({style:selectedStyle,
+        question:previewQuestion.trim()||(fr?"Votre question apparaîtra ici":"Your question will appear here"),
+        caption:previewCaption.trim()||(fr?"Votre texte apparaîtra ici":"Your text will appear here"),
+        widthPercent:bubbleWidth,textSize,portraitWidth,
         journalistName,journalistOutlet,questionAttribution,portraitFile:selectedStyle==="conversation"?portraitFile:null});
       if(canceled)return;
       const url=URL.createObjectURL(graphic);
@@ -287,7 +290,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       }
     })().catch(()=>{});
     return()=>{canceled=true};
-  },[layers.bubble,selectedStyle,previewGraphicKey,previewQuestion,previewCaption,bubbleWidth,textSize,portraitWidth,photoSource,journalistPhoto,journalistName,journalistOutlet,questionAttribution]);
+  },[layers.bubble,selectedStyle,previewGraphicKey,fr,previewQuestion,previewCaption,bubbleWidth,textSize,portraitWidth,photoSource,journalistPhoto,journalistName,journalistOutlet,questionAttribution]);
   const graphicAspect=1600/900*(selectedStyle==="reel"?1:bubbleWidth/100);
   const bubbleBox=bubbleBounds(layout,format,graphicAspect);
   const timeValid=!!current&&hasValidTiming(current,project.timeline.duration);
