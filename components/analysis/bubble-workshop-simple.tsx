@@ -258,7 +258,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const journalistName=current?.journalistName;
   const journalistOutlet=current?.journalistOutlet;
   const questionAttribution=current?.questionAttribution;
-  const bubbleWidth=layout.width;
+  const {width:bubbleWidth,textSize,portraitWidth}=layout;
   useEffect(()=>{
     if(!layers.bubble||selectedStyle==="none")return;
     let canceled=false;
@@ -271,14 +271,14 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         if(!response.ok)throw Error("REPORTER_PORTRAIT_UNAVAILABLE");
         portraitFile=new File([await response.blob()],"reporter.png",{type:"image/png"});
       }
-      const graphic=await createTransparentBubblePng({style:selectedStyle,question:previewQuestion,caption:previewCaption,widthPercent:bubbleWidth,
+      const graphic=await createTransparentBubblePng({style:selectedStyle,question:previewQuestion,caption:previewCaption,widthPercent:bubbleWidth,textSize,portraitWidth,
         journalistName,journalistOutlet,questionAttribution,portraitFile:selectedStyle==="conversation"?portraitFile:null});
       if(canceled)return;
       objectUrl=URL.createObjectURL(graphic);
       setPreviewGraphic(objectUrl);
     })().catch(()=>{});
     return()=>{canceled=true;if(objectUrl)URL.revokeObjectURL(objectUrl)};
-  },[layers.bubble,selectedStyle,previewQuestion,previewCaption,bubbleWidth,photoSource,journalistPhoto,journalistName,journalistOutlet,questionAttribution]);
+  },[layers.bubble,selectedStyle,previewQuestion,previewCaption,bubbleWidth,textSize,portraitWidth,photoSource,journalistPhoto,journalistName,journalistOutlet,questionAttribution]);
   const graphicAspect=1600/900*(selectedStyle==="reel"?1:bubbleWidth/100);
   const bubbleBox=bubbleBounds(layout,format,graphicAspect);
   const timeValid=!!current&&hasValidTiming(current,project.timeline.duration);
@@ -360,7 +360,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         journalistOutlet:current.journalistOutlet,
         questionAttribution:current.questionAttribution,
         portraitFile:selectedStyle==="conversation"?await portraitFor(current):null,
-        widthPercent:bubbleWidth,
+        widthPercent:bubbleWidth,textSize,portraitWidth,
       });
       downloadBubblePng(blob,"dom-soucy-bulle-"+selectedStyle+"-"+current.id.slice(0,8)+".png");
       setInfo(fr?"Bulle PNG transparente téléchargée : glisse-la directement sur ta piste vidéo dans Premiere.":"Transparent PNG downloaded: drag it directly onto your Premiere timeline.");
@@ -429,7 +429,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
           if(!image)throw Error(fr?"Une image DJ est introuvable sur cet appareil.":"A DJ image is missing on this device.");
           images.set(event.asset,await createImageBitmap(image));
         }
-        if(capsule.layers?.bubble && style!=="none")graphic=await createImageBitmap(await createTransparentBubblePng({style,widthPercent:exportLayout?.width,question:capsule.bubble,caption:style==="reel"?capsule.reelText??capsule.title:capsule.caption,journalistName:capsule.journalistName,journalistOutlet:capsule.journalistOutlet,questionAttribution:capsule.questionAttribution,portraitFile:style==="conversation"?await portraitFor(capsule):null}));
+        if(capsule.layers?.bubble && style!=="none")graphic=await createImageBitmap(await createTransparentBubblePng({style,widthPercent:exportLayout?.width,textSize:exportLayout?.textSize,portraitWidth:exportLayout?.portraitWidth,question:capsule.bubble,caption:style==="reel"?capsule.reelText??capsule.title:capsule.caption,journalistName:capsule.journalistName,journalistOutlet:capsule.journalistOutlet,questionAttribution:capsule.questionAttribution,portraitFile:style==="conversation"?await portraitFor(capsule):null}));
         const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style, layers:capsule.layers ?? cleanCapsuleLayers, liveLabel:fr?"EN DIRECT":"LIVE", background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,bubbleLayout:exportLayout,effects:effectsFor(capsule)},dj:{events:dj,images},onProgress:progress=>setRendering({id:capsule.id,progress})});
         const filename=hdManifestFilename(capsule).replace(/\.json$/,".mp4");
         const result=URL.createObjectURL(blob);outputUrls.current.push(result);
@@ -655,14 +655,16 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
           <div className="studio-dj-placement-tools">
           <p>{fr?"Glisse la bulle dans l’aperçu ou ajuste les curseurs.":"Drag the bubble in the preview or use the sliders."}</p>
           {([
-            ["width",fr?"Largeur":"Width",75,130],["size",fr?"Taille":"Size",50,140],
-            ["x",fr?"Position horizontale":"Horizontal position",0,100],
-            ["y",fr?"Position verticale":"Vertical position",0,100],
-          ] as const).map(([key,label,min,max])=><label key={key}>{label} · {Math.round(layout[key])}%
-            <input type="range" min={min} max={max} step={1} value={layout[key]}
+            ["width",fr?"Largeur de la bulle":"Bubble width",75,130,100],["size",fr?"Échelle de la bulle":"Bubble scale",50,140,100],
+            ...(selectedStyle!=="reel"?[["textSize",fr?"Taille du texte":"Text size",75,160,100] as const]:[]),
+            ...(selectedStyle==="conversation"&&(photoSource||journalistPhoto)?[["portraitWidth",fr?"Largeur du portrait":"Portrait width",14,40,18] as const]:[]),
+            ["x",fr?"Position horizontale":"Horizontal position",0,100,50],
+            ["y",fr?"Position verticale":"Vertical position",0,100,50],
+          ] as const).map(([key,label,min,max,fallback])=><label key={key}>{label} · {Math.round(layout[key]??fallback)}%
+            <input type="range" min={min} max={max} step={1} value={layout[key]??fallback}
               onChange={event=>setBubbleLayout({[key]:Number(event.currentTarget.value)})}/>
           </label>)}
-          <button type="button" className="analysis-secondary" onClick={()=>setBubbleLayout(defaultBubbleLayout(format))}>
+          <button type="button" className="analysis-secondary" onClick={()=>setBubbleLayout({...defaultBubbleLayout(format),textSize:undefined,portraitWidth:undefined})}>
             {fr?"Rétablir le placement":"Reset placement"}
           </button>
           </div>

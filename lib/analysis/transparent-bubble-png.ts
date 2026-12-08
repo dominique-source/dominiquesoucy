@@ -6,6 +6,8 @@ export type BubblePngInput={
  style:"conversation"|"quote"|"rafale"|"reel";question:string;caption:string;
  journalistName?:string;journalistOutlet?:string;
  widthPercent?:number;
+ textSize?:number;
+ portraitWidth?:number;
  questionAttribution?:"verified"|"reconstructed";portraitFile?:File|null;
 };
 export const BUBBLE_PNG_WIDTH=1600, BUBBLE_PNG_HEIGHT=900;
@@ -80,6 +82,7 @@ export async function createTransparentBubblePng(v:BubblePngInput):Promise<Blob>
  const content=(v.style==="quote"||v.style==="reel"?v.caption:v.question).trim();
  if(!content)throw Error("BUBBLE_TEXT_REQUIRED");
  const canvas=document.createElement("canvas");
+ const textScale=(v.textSize??100)/100;
  const sx = v.style === "reel" ? 1 : (v.widthPercent ?? 100) / 100;
  canvas.width=Math.round(BUBBLE_PNG_WIDTH*sx);canvas.height=BUBBLE_PNG_HEIGHT;
  const c=canvas.getContext("2d");if(!c)throw Error("CANVAS_UNAVAILABLE");
@@ -131,22 +134,25 @@ export async function createTransparentBubblePng(v:BubblePngInput):Promise<Blob>
   questions.forEach((q,i)=>{
    const y=(900-total)/2+i*(height+gap);glass(c,75*sx,y,1450*sx,height);
    ribbon(c,String(i+1).padStart(2,"0"),130*sx,y+36,155*sx);
-   writing(c,q,355*sx,y+(height===226?55:120),1110*sx,height-94,height===226?65:94);
+   writing(c,q,355*sx,y+(height===226?55:120),1110*sx,height-94,(height===226?65:94)*textScale);
   });
  }else{
   glass(c,80*sx,115,1440*sx,660);
   if(v.style==="quote"){
    ribbon(c,"LA RÉPONSE",140*sx,180,475*sx);
-   writing(c,"« "+v.caption.trim()+" »",145*sx,323,1290*sx,366,99);
+   writing(c,"« "+v.caption.trim()+" »",145*sx,323,1290*sx,366,99*textScale);
   }else{
    const verified=v.questionAttribution==="verified";
    ribbon(c,verified?"QUESTION — JOURNALISTE":"QUESTION PROPOSÉE",145*sx,174,760*sx);
    const attribution=[v.journalistName?.trim(),v.journalistOutlet?.trim()].filter(Boolean).join(" / ");
    if(attribution){c.font="italic 700 37px "+FONT;c.fillStyle="#EDEDEB";c.textBaseline="top";c.fillText(attribution,155*sx,285,1230*sx);}
    const hasPhoto=!!v.portraitFile;
-   writing(c,"« "+v.question.trim()+" »",155*sx,attribution?366:316,(hasPhoto?900:1270)*sx,335,hasPhoto?71:83);
+   const portraitWidth = v.portraitWidth === undefined ? 265 : 1440*v.portraitWidth/100;
+   const portraitLeft = 1437-portraitWidth;
+   const textWidth = hasPhoto ? (v.portraitWidth === undefined ? 900 : portraitLeft-205) : 1270;
+   writing(c,"« "+v.question.trim()+" »",155*sx,attribution?366:316,textWidth*sx,335,(hasPhoto?71:83)*textScale);
    if(!verified){c.font="italic 700 27px "+FONT;c.fillStyle="#DADEDA";c.fillText("RECONSTITUTION ÉDITORIALE",155*sx,698);}
-   if(v.portraitFile)await portrait(c,v.portraitFile,1172*sx,265,265*sx,393);
+   if(v.portraitFile)await portrait(c,v.portraitFile,portraitLeft*sx,265,portraitWidth*sx,393);
   }
  }
  return await new Promise<Blob>((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error("PNG_ENCODING_FAILED")),"image/png"));

@@ -1,4 +1,4 @@
-export type BubbleLayout = { x: number; y: number; width: number; size: number };
+export type BubbleLayout = { x: number; y: number; width: number; size: number; textSize?: number; portraitWidth?: number };
 export type BubbleFormat = "16:9" | "9:16" | "1:1";
 
 export function defaultBubbleLayout(format: BubbleFormat): BubbleLayout {

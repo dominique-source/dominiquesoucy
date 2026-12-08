@@ -59,6 +59,8 @@ const bubbleLayoutSchema = z.object({
   y: z.number().min(0).max(100),
   width: z.number().min(75).max(130),
   size: z.number().min(50).max(140),
+  textSize: z.number().min(75).max(160).optional(),
+  portraitWidth: z.number().min(14).max(40).optional(),
 }).strict();
 const bubbleStyleLayouts = z.partialRecord(z.enum(["conversation", "quote", "rafale", "reel"]), bubbleLayoutSchema);
 
