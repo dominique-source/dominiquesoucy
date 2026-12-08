@@ -2,6 +2,7 @@
 
 import { cleanCapsuleLayers, type CapsuleLayers } from "@/lib/analysis/project";
 import { useEffect, useRef, useState } from "react";
+import { bubbleBounds, defaultBubbleLayout, type BubbleLayout } from "@/lib/analysis/bubble-layout";
 import { reviewAfterTimingChange, type StudioProject } from "@/lib/analysis/project";
 import { defaultChroma } from "@/lib/analysis/chroma-key";
 import { createDraftsFromAnalysis } from "@/lib/analysis/capsule-drafts";
@@ -240,6 +241,46 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const orderedEffects=[...effects].sort((a,b)=>a.at-b.at);
   const framing=capsuleEffectFrame(effects,playTime-(current?.start??0));
   const format:Format=current?.format||project.format;
+  const savedLayout=selectedStyle==="none"?undefined:current?.bubbleLayouts?.[format]?.[selectedStyle];
+  const [dragPosition,setDragPosition]=useState<Pick<BubbleLayout,"x"|"y">|null>(null);
+  const bubbleDrag=useRef<{x:number;y:number;startX:number;startY:number;width:number;height:number;moved:boolean}|null>(null);
+  const layout={...(savedLayout??defaultBubbleLayout(format)),...dragPosition};
+  const arranged=Boolean(savedLayout)||format==="16:9";
+  const setBubbleLayout=(patch:Partial<BubbleLayout>)=>{
+    if(!current||selectedStyle==="none")return;
+    update({bubbleLayouts:{...current.bubbleLayouts,[format]:{...current.bubbleLayouts?.[format],[selectedStyle]:{...layout,...patch}}}});
+  };
+  const [previewGraphic,setPreviewGraphic]=useState("");
+  const previewCaption=selectedStyle==="reel"?current?.reelText??current?.title??"":current?.caption??"";
+  const previewQuestion=current?.bubble??"";
+  const previewReporter=builtinReporter(current);
+  const photoSource=previewReporter?reporterUrl(previewReporter.id):"";
+  const journalistName=current?.journalistName;
+  const journalistOutlet=current?.journalistOutlet;
+  const questionAttribution=current?.questionAttribution;
+  const bubbleWidth=layout.width;
+  useEffect(()=>{
+    if(!layers.bubble||selectedStyle==="none")return;
+    let canceled=false;
+    let objectUrl="";
+    setPreviewGraphic("");
+    void (async()=>{
+      let portraitFile=journalistPhoto;
+      if(selectedStyle==="conversation"&&photoSource){
+        const response=await fetch(photoSource);
+        if(!response.ok)throw Error("REPORTER_PORTRAIT_UNAVAILABLE");
+        portraitFile=new File([await response.blob()],"reporter.png",{type:"image/png"});
+      }
+      const graphic=await createTransparentBubblePng({style:selectedStyle,question:previewQuestion,caption:previewCaption,widthPercent:bubbleWidth,
+        journalistName,journalistOutlet,questionAttribution,portraitFile:selectedStyle==="conversation"?portraitFile:null});
+      if(canceled)return;
+      objectUrl=URL.createObjectURL(graphic);
+      setPreviewGraphic(objectUrl);
+    })().catch(()=>{});
+    return()=>{canceled=true;if(objectUrl)URL.revokeObjectURL(objectUrl)};
+  },[layers.bubble,selectedStyle,previewQuestion,previewCaption,bubbleWidth,photoSource,journalistPhoto,journalistName,journalistOutlet,questionAttribution]);
+  const graphicAspect=1600/900*(selectedStyle==="reel"?1:bubbleWidth/100);
+  const bubbleBox=bubbleBounds(layout,format,graphicAspect);
   const timeValid=!!current&&hasValidTiming(current,project.timeline.duration);
   const previewDuration=timeValid&&current&&mediaDuration>0
     ?Math.max(0,Math.min(current.end,mediaDuration)-current.start):0;
@@ -319,6 +360,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         journalistOutlet:current.journalistOutlet,
         questionAttribution:current.questionAttribution,
         portraitFile:selectedStyle==="conversation"?await portraitFor(current):null,
+        widthPercent:bubbleWidth,
       });
       downloadBubblePng(blob,"dom-soucy-bulle-"+selectedStyle+"-"+current.id.slice(0,8)+".png");
       setInfo(fr?"Bulle PNG transparente téléchargée : glisse-la directement sur ta piste vidéo dans Premiere.":"Transparent PNG downloaded: drag it directly onto your Premiere timeline.");
@@ -330,6 +372,11 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   }
 
   function exportPlan(capsule:Capsule){
+    const styleForExport=workshopStyle(capsule);
+    if(capsule.layers?.bubble&&styleForExport!=="none"&&(capsule.bubbleLayouts?.[capsule.format]?.[styleForExport])){
+      setInfo(fr?"Utilise le bouton MP4 du Studio pour conserver le placement de la bulle.":"Use Studio MP4 to preserve bubble placement.");
+      return;
+    }
     if(capsule.djEvents?.some(event=>event.enabled&&event.at<capsule.end-capsule.start)){
       setInfo(fr?"Utilise l’export MP4 du Studio pour inclure les effets de la console DJ.":"Use the Studio MP4 export to include DJ console effects.");
       return;
@@ -370,6 +417,8 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         video.load();
       });
       const style=workshopStyle(capsule);
+      const exportLayout=style==="none"?undefined:capsule.bubbleLayouts?.[capsule.format]?.[style]??
+        (capsule.format==="16:9"?defaultBubbleLayout(capsule.format):undefined);
       let graphic:ImageBitmap|undefined;
       const images=new Map<string,ImageBitmap>();
       const dj=(capsule.djEvents??[]).filter(event=>event.enabled&&event.at<capsule.end-capsule.start);
@@ -380,8 +429,8 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
           if(!image)throw Error(fr?"Une image DJ est introuvable sur cet appareil.":"A DJ image is missing on this device.");
           images.set(event.asset,await createImageBitmap(image));
         }
-        if(capsule.layers?.bubble && style!=="none")graphic=await createImageBitmap(await createTransparentBubblePng({style,question:capsule.bubble,caption:style==="reel"?capsule.reelText??capsule.title:capsule.caption,journalistName:capsule.journalistName,journalistOutlet:capsule.journalistOutlet,questionAttribution:capsule.questionAttribution,portraitFile:style==="conversation"?await portraitFor(capsule):null}));
-        const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style, layers:capsule.layers ?? cleanCapsuleLayers, liveLabel:fr?"EN DIRECT":"LIVE", background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,effects:effectsFor(capsule)},dj:{events:dj,images},onProgress:progress=>setRendering({id:capsule.id,progress})});
+        if(capsule.layers?.bubble && style!=="none")graphic=await createImageBitmap(await createTransparentBubblePng({style,widthPercent:exportLayout?.width,question:capsule.bubble,caption:style==="reel"?capsule.reelText??capsule.title:capsule.caption,journalistName:capsule.journalistName,journalistOutlet:capsule.journalistOutlet,questionAttribution:capsule.questionAttribution,portraitFile:style==="conversation"?await portraitFor(capsule):null}));
+        const blob=await renderLocalMp4({nodes:{main:video},offsets:{audio:0,enhanced:0,main:0,vertical:0,secondary:0},audioSource:"main",cuts:[],fallback:"main",duration:video.duration,start:capsule.start,end:capsule.end,format:capsule.format,visual:{style, layers:capsule.layers ?? cleanCapsuleLayers, liveLabel:fr?"EN DIRECT":"LIVE", background:"original",caption:"",bubble:"",textPosition:"bottom",keying:{...defaultChroma,enabled:false},graphic,bubbleLayout:exportLayout,effects:effectsFor(capsule)},dj:{events:dj,images},onProgress:progress=>setRendering({id:capsule.id,progress})});
         const filename=hdManifestFilename(capsule).replace(/\.json$/,".mp4");
         const result=URL.createObjectURL(blob);outputUrls.current.push(result);
         setOutputs(old=>({...old,[capsule.id]:{url:result,filename}}));
@@ -558,20 +607,66 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             {layers.live && <span>● {fr?"EN DIRECT":"LIVE"}</span>}
           </div>}
           {layers.bubble&&selectedStyle!=="none"&&<button type="button" className="studio-bubble-video-graphics studio-bubble-click-to-edit"
-            key={current?.id||"demo"} onClick={editBubble}
+            key={current?.id||"demo"} onClick={event=>{if(!bubbleDrag.current?.moved)editBubble();bubbleDrag.current=null;}}
+            style={arranged||dragPosition?{left:`${bubbleBox.x*100}%`,top:`${bubbleBox.y*100}%`,width:`${bubbleBox.w*100}%`,
+              height:`${bubbleBox.h*100}%`,right:"auto",bottom:"auto",maxHeight:"none",touchAction:"none"}:{touchAction:"none"}}
+            onPointerDown={event=>{
+              if(!current||!event.isPrimary||event.button!==0)return;
+              const frame=event.currentTarget.parentElement?.getBoundingClientRect();
+              if(!frame)return;
+              const bounds=event.currentTarget.getBoundingClientRect();
+              const x=(bounds.left+bounds.width/2-frame.left)/frame.width*100;
+              const y=(bounds.top+bounds.height/2-frame.top)/frame.height*100;
+              bubbleDrag.current={x,y,startX:event.clientX,startY:event.clientY,width:frame.width,height:frame.height,moved:false};
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={event=>{
+              const drag=bubbleDrag.current;
+              if(!drag||!event.currentTarget.hasPointerCapture(event.pointerId))return;
+              const dx=event.clientX-drag.startX,dy=event.clientY-drag.startY;
+              if(!drag.moved&&Math.hypot(dx,dy)<4)return;
+              drag.moved=true;
+              setDragPosition({x:Math.max(0,Math.min(100,drag.x+dx/drag.width*100)),y:Math.max(0,Math.min(100,drag.y+dy/drag.height*100))});
+            }}
+            onPointerUp={event=>{
+              const drag=bubbleDrag.current;
+              if(drag?.moved)setBubbleLayout({
+                x:Math.max(0,Math.min(100,drag.x+(event.clientX-drag.startX)/drag.width*100)),
+                y:Math.max(0,Math.min(100,drag.y+(event.clientY-drag.startY)/drag.height*100)),
+              });
+              setDragPosition(null);
+            }}
+            onPointerCancel={()=>{bubbleDrag.current=null;setDragPosition(null);}}
             title={fr?"Cliquer pour modifier le texte de cette bulle":"Click to edit this bubble's text"}
             aria-label={fr?"Modifier le texte de la bulle affichée":"Edit the displayed bubble text"}>
-            <BubbleVisual fr={fr} style={selectedStyle} question={current?.bubble||""}
+            {(arranged||dragPosition)&&previewGraphic?<img src={previewGraphic} alt="" draggable={false} style={{width:"100%",height:"100%",objectFit:"contain"}}/>:<BubbleVisual fr={fr} style={selectedStyle} question={current?.bubble||""}
               caption={selectedStyle==="reel"?current?.reelText??current?.title??"":current?.caption||""} attribution={current?.questionAttribution}
               journalistName={current?.journalistName||""}
               journalistOutlet={current?.journalistOutlet||""}
-              portraitUrl={builtinReporter(current)?reporterUrl(builtinReporter(current)!.id):journalistPhotoUrl}/>
+              portraitUrl={builtinReporter(current)?reporterUrl(builtinReporter(current)!.id):journalistPhotoUrl}/>}
           </button>}
           {layers.name&&<div className="studio-bubble-video-bottom" aria-hidden="true"><b> / </b> DOMINIQUE SOUCY</div>}
           <DjOverlay event={djVisual} format={format} fr={fr}
             onAdjust={editingImage?placement=>setImageEditor({...editingImage,placement}):undefined}/>
         </div>
         </div>
+        {current&&layers.bubble&&selectedStyle!=="none"&&<details className="studio-bubble-placement">
+          <summary>{fr?"Placement de la bulle":"Bubble placement"} · {format}</summary>
+          <div className="studio-dj-placement-tools">
+          <p>{fr?"Glisse la bulle dans l’aperçu ou ajuste les curseurs.":"Drag the bubble in the preview or use the sliders."}</p>
+          {([
+            ["width",fr?"Largeur":"Width",75,130],["size",fr?"Taille":"Size",50,140],
+            ["x",fr?"Position horizontale":"Horizontal position",0,100],
+            ["y",fr?"Position verticale":"Vertical position",0,100],
+          ] as const).map(([key,label,min,max])=><label key={key}>{label} · {Math.round(layout[key])}%
+            <input type="range" min={min} max={max} step={1} value={layout[key]}
+              onChange={event=>setBubbleLayout({[key]:Number(event.currentTarget.value)})}/>
+          </label>)}
+          <button type="button" className="analysis-secondary" onClick={()=>setBubbleLayout(defaultBubbleLayout(format))}>
+            {fr?"Rétablir le placement":"Reset placement"}
+          </button>
+          </div>
+        </details>}
         {editingImage&&<div className="studio-dj-placement-tools">
           {editingImage.pad&&<strong>{fr?"Pad":"Pad"} · {editingImage.pad}</strong>}
           <p>{fr?"Glisse l’image pour la placer. Tire le coin bleu pour changer sa taille.":"Drag the image to position it. Pull the blue corner to resize."}</p>

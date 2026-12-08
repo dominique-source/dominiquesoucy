@@ -54,6 +54,14 @@ const capsuleLayersSchema = z.object({
 export type CapsuleLayers = z.infer<typeof capsuleLayersSchema>;
 export const cleanCapsuleLayers: CapsuleLayers = {brand:false, live:false, name:false, bubble:false};
 
+const bubbleLayoutSchema = z.object({
+  x: z.number().min(0).max(100),
+  y: z.number().min(0).max(100),
+  width: z.number().min(75).max(130),
+  size: z.number().min(50).max(140),
+}).strict();
+const bubbleStyleLayouts = z.partialRecord(z.enum(["conversation", "quote", "rafale", "reel"]), bubbleLayoutSchema);
+
 export const capsuleSchema=z.object({
   id:z.string().uuid(),
   title:z.string().max(100),
@@ -62,6 +70,7 @@ export const capsuleSchema=z.object({
   format:z.enum(["16:9","9:16","1:1"]),
   style:z.enum(["classic","quote","conversation","editorial","rafale","reel","none"]),
   layers:capsuleLayersSchema.optional(),
+  bubbleLayouts:z.partialRecord(z.enum(["16:9","9:16","1:1"]), bubbleStyleLayouts).optional(),
   caption:z.string().max(500),
   reelText:z.string().max(120).optional(),
   bubble:z.string().max(500),

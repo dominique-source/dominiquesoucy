@@ -1,3 +1,4 @@
+import { bubbleBounds, type BubbleLayout } from "@/lib/analysis/bubble-layout";
 import type { CapsuleLayers } from "@/lib/analysis/project";
 import { REEL_SAFE_BOTTOM } from "@/lib/analysis/reel-signature";
 import { capsuleEffectFrame, type CapsuleEffect } from "@/lib/analysis/capsule-effects";
@@ -60,7 +61,7 @@ export function drawGraphicBreak(ctx:CanvasRenderingContext2D,w:number,h:number,
  const size=Math.round(Math.min(w*.14,h*.18));ctx.font=`900 italic ${size}px Impact,Arial,sans-serif`;const rows=lines(ctx,card.text.toLocaleUpperCase(),w*.86,5);rows.forEach((row,i)=>ctx.fillText(row,w/2,h/2+(i-(rows.length-1)/2)*size*1.1,w*.86));ctx.font=`900 ${Math.round(w*.035)}px Arial,sans-serif`;ctx.fillText("DOM SOUCY MEDIA.",w/2,h*.08);ctx.restore();
 }
 type Capsule=StudioProject["capsules"][number];
-export type CanvasVisual=Pick<Capsule,"style"|"background"|"caption"|"bubble"|"textPosition"|"keying">&{layers?:CapsuleLayers;liveLabel?:string;backgroundUrl?:string;graphic?:ImageBitmap;motion?:MotionLevel;editorialCues?:EditorialCue[];spokenTitle?:SpokenTitle;subtitleWords?:SubtitleWord[];graphicBreak?:GraphicBreak;effects?:readonly CapsuleEffect[]};
+export type CanvasVisual=Pick<Capsule,"style"|"background"|"caption"|"bubble"|"textPosition"|"keying">&{layers?:CapsuleLayers;liveLabel?:string;backgroundUrl?:string;graphic?:ImageBitmap;bubbleLayout?:BubbleLayout;motion?:MotionLevel;editorialCues?:EditorialCue[];spokenTitle?:SpokenTitle;subtitleWords?:SubtitleWord[];graphicBreak?:GraphicBreak;effects?:readonly CapsuleEffect[]};
 const backgroundCache=new Map<string,HTMLImageElement>();
 export async function preloadStudioBackground(url:string){
   if(!url.startsWith("/assets/studio/backdrops/"))throw Error("INVALID_STUDIO_BACKGROUND");
@@ -224,6 +225,12 @@ export function drawStudioFrame(
    }
    ctx.restore();
    if (!bubble) return;
+ }
+ if(visual.graphic && visual.bubbleLayout){
+   const format=width>height?"16:9":width<height?"9:16":"1:1";
+   const box=bubbleBounds(visual.bubbleLayout,format,visual.graphic.width/visual.graphic.height);
+   ctx.drawImage(visual.graphic,box.x*width,box.y*height,box.w*width,box.h*height);
+   return;
  }
  if(visual.style==="reel"&&visual.graphic){
    const w=width*.86,h=w*visual.graphic.height/visual.graphic.width;
