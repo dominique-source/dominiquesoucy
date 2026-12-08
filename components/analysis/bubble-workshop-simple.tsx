@@ -250,7 +250,9 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
     if(!current||selectedStyle==="none")return;
     update({bubbleLayouts:{...current.bubbleLayouts,[format]:{...current.bubbleLayouts?.[format],[selectedStyle]:{...layout,...patch}}}});
   };
-  const [previewGraphic,setPreviewGraphic]=useState("");
+  const [previewGraphic,setPreviewGraphic]=useState<{key:string;url:string}>();
+  const previewGraphicKey=`${current?.id??"demo"}:${format}:${selectedStyle}`;
+  useEffect(()=>()=>{if(previewGraphic)URL.revokeObjectURL(previewGraphic.url)},[previewGraphic]);
   const previewCaption=selectedStyle==="reel"?current?.reelText??current?.title??"":current?.caption??"";
   const previewQuestion=current?.bubble??"";
   const previewReporter=builtinReporter(current);
@@ -262,8 +264,6 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   useEffect(()=>{
     if(!layers.bubble||selectedStyle==="none")return;
     let canceled=false;
-    let objectUrl="";
-    setPreviewGraphic("");
     void (async()=>{
       let portraitFile=journalistPhoto;
       if(selectedStyle==="conversation"&&photoSource){
@@ -274,11 +274,20 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
       const graphic=await createTransparentBubblePng({style:selectedStyle,question:previewQuestion,caption:previewCaption,widthPercent:bubbleWidth,textSize,portraitWidth,
         journalistName,journalistOutlet,questionAttribution,portraitFile:selectedStyle==="conversation"?portraitFile:null});
       if(canceled)return;
-      objectUrl=URL.createObjectURL(graphic);
-      setPreviewGraphic(objectUrl);
+      const url=URL.createObjectURL(graphic);
+      const image=new Image();
+      image.src=url;
+      try{
+        await image.decode();
+        if(canceled)URL.revokeObjectURL(url);
+        else setPreviewGraphic({key:previewGraphicKey,url});
+      }catch(error){
+        URL.revokeObjectURL(url);
+        throw error;
+      }
     })().catch(()=>{});
-    return()=>{canceled=true;if(objectUrl)URL.revokeObjectURL(objectUrl)};
-  },[layers.bubble,selectedStyle,previewQuestion,previewCaption,bubbleWidth,textSize,portraitWidth,photoSource,journalistPhoto,journalistName,journalistOutlet,questionAttribution]);
+    return()=>{canceled=true};
+  },[layers.bubble,selectedStyle,previewGraphicKey,previewQuestion,previewCaption,bubbleWidth,textSize,portraitWidth,photoSource,journalistPhoto,journalistName,journalistOutlet,questionAttribution]);
   const graphicAspect=1600/900*(selectedStyle==="reel"?1:bubbleWidth/100);
   const bubbleBox=bubbleBounds(layout,format,graphicAspect);
   const timeValid=!!current&&hasValidTiming(current,project.timeline.duration);
@@ -639,7 +648,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             onPointerCancel={()=>{bubbleDrag.current=null;setDragPosition(null);}}
             title={fr?"Cliquer pour modifier le texte de cette bulle":"Click to edit this bubble's text"}
             aria-label={fr?"Modifier le texte de la bulle affichée":"Edit the displayed bubble text"}>
-            {(arranged||dragPosition)&&previewGraphic?<img src={previewGraphic} alt="" draggable={false} style={{width:"100%",height:"100%",objectFit:"contain"}}/>:<BubbleVisual fr={fr} style={selectedStyle} question={current?.bubble||""}
+            {(arranged||dragPosition)&&previewGraphic?.key===previewGraphicKey?<img src={previewGraphic.url} alt="" draggable={false} style={{width:"100%",height:"100%",objectFit:"contain"}}/>:<BubbleVisual fr={fr} style={selectedStyle} question={current?.bubble||""}
               caption={selectedStyle==="reel"?current?.reelText??current?.title??"":current?.caption||""} attribution={current?.questionAttribution}
               journalistName={current?.journalistName||""}
               journalistOutlet={current?.journalistOutlet||""}
