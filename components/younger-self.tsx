@@ -111,13 +111,13 @@ export function YoungerSelf({ lang, episode = false }: { lang: "fr" | "en"; epis
 // Apple Maps links preserve the user-supplied locations. Coordinates are provisional.
 type Memory = {fr:string;en:string;lat:number;lon:number;x:number;y:number;photo:string;map:string;video?:string;upcomingEpisode?:number;storyFr?:string;storyEn?:string};
 const memories: Memory[] = [
-  { fr:"Le 1387", en:"The 1387", lat:46.79350, lon:-71.25525, x:79,y:81, photo:"home", map:"q9w2jEkEgqPDMp", video:assets+"/episode-01.mp4", storyFr:"Message à moi-même (à 12 ans) — Part 1.", storyEn:"Message to my 12-year-old self — Part 1." },
-  { fr:"La quincaillerie", en:"The hardware store", lat:46.79425,lon:-71.25610,x:84,y:44,photo:"quincaillerie.jpeg",map:"L0xwGmCLnJ_Q~6",video:"/api/younger-self/episode-02",storyFr:"Message à moi-même — Épisode 2.",storyEn:"Message to My Younger Self — Episode 2." },
-  { fr:"L’école — La grille", en:"The school — The fence",lat:46.79424,lon:-71.25676,x:36,y:76,photo:"fence",map:"N6N-sMjK-EXPvH" },
-  { fr:"Le Pomerleau", en:"Pomerleau",lat:46.79410,lon:-71.25585,x:80,y:63,photo:"store",map:"awcXr1xVwnw1SE" },
-  { fr:"La patinoire", en:"The ice rink",lat:46.79602,lon:-71.2577,x:15,y:45,photo:"patinoire.jpeg",map:"iVPCsnJ0n47yXg" },
-  { fr:"L’ancien terrain de basketball", en:"The old basketball court",lat:46.79606,lon:-71.25796,x:17,y:20,photo:"basketball.jpeg",map:"9dThXNS96AJ5cK" },
-  { fr:"Le skatepark", en:"The skatepark",lat:46.79628,lon:-71.25751,x:53,y:20,photo:"park",map:"4f4GXUjuMH36Dx" },
+  { fr:"Le 1387", en:"The 1387", lat:46.79350, lon:-71.25525, x:80,y:83, photo:"home", map:"q9w2jEkEgqPDMp", video:assets+"/episode-01.mp4", storyFr:"Message à moi-même (à 12 ans) — Part 1.", storyEn:"Message to my 12-year-old self — Part 1." },
+  { fr:"La quincaillerie", en:"The hardware store", lat:46.79425,lon:-71.25610,x:85,y:42,photo:"quincaillerie.jpeg",map:"L0xwGmCLnJ_Q~6",video:"/api/younger-self/episode-02",storyFr:"Message à moi-même — Épisode 2.",storyEn:"Message to My Younger Self — Episode 2." },
+  { fr:"L’école — La grille", en:"The school — The fence",lat:46.79424,lon:-71.25676,x:33,y:78,photo:"fence",map:"N6N-sMjK-EXPvH" },
+  { fr:"Le Pomerleau", en:"Pomerleau",lat:46.79410,lon:-71.25585,x:58,y:58,photo:"store",map:"awcXr1xVwnw1SE" },
+  { fr:"La patinoire", en:"The ice rink",lat:46.79602,lon:-71.2577,x:15,y:48,photo:"patinoire.jpeg",map:"iVPCsnJ0n47yXg" },
+  { fr:"L’ancien terrain de basketball", en:"The old basketball court",lat:46.79606,lon:-71.25796,x:18,y:22,photo:"basketball.jpeg",map:"9dThXNS96AJ5cK" },
+  { fr:"Le skatepark", en:"The skatepark",lat:46.79628,lon:-71.25751,x:54,y:22,photo:"park",map:"4f4GXUjuMH36Dx" },
 ];
 const tileZoom=18, mapWidth=1400, mapHeight=1100;
 function mercator(lat:number,lon:number){
@@ -172,7 +172,7 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
           <div className="ys-real-tiles" aria-hidden="true">{tiles.map(t=><img key={t.x+":"+t.y} src={`https://tile.openstreetmap.org/${tileZoom}/${t.x}/${t.y}.png`} alt="" width={256} height={256} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" style={{left:(t.x*256-mapLeft)/mapWidth*100+"%",top:(t.y*256-mapTop)/mapHeight*100+"%",width:256/mapWidth*100+"%",height:256/mapHeight*100+"%"}}/>)}</div>
           {compact&&<Link className="ys-map-surface-link" aria-label={fr?"Agrandir la carte":"Expand the map"} href={`/${lang}/message-to-my-younger-self#carte-des-souvenirs`}/>}
           <svg className="ys-map-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-            {memories.map(m=>{const p=point(m);return <g key={m.map}><line x1={p[0]*10} y1={p[1]*10} x2={m.x*10} y2={m.y*10} stroke="#eee8dd" strokeWidth="1.4" vectorEffect="non-scaling-stroke" strokeDasharray="3 4"/><circle cx={p[0]*10} cy={p[1]*10} r="6" fill="#eee8dd" stroke="#161412" strokeWidth="2" vectorEffect="non-scaling-stroke"/></g>})}
+            {memories.map(m=>{const p=point(m);return <g key={m.map}><line x1={p[0]*10} y1={p[1]*10} x2={m.x*10} y2={m.y*10} stroke="#eee8dd" strokeWidth="1.4" vectorEffect="non-scaling-stroke" strokeDasharray="3 4"/><circle cx={p[0]*10} cy={p[1]*10} r="6" fill={m.video ? "#ccff00" : "#eee8dd"} stroke="#161412" strokeWidth="2" vectorEffect="non-scaling-stroke"/></g>})}
           </svg>
           {memories.map((m,i)=>{
             const inner=<>{thumb(m)}{m.video&&<span className="ys-pin-play" aria-hidden="true"><svg viewBox="0 0 12 12" fill="currentColor"><path d="M4 2.5 10 6 4 9.5Z"/></svg></span>}<span className="ys-pin-caption"><b>{memoryNo(i)}</b> {m[lang]}</span>{!compact&&<span className="ys-pin-status">{videoStatus(m)}</span>}</>;
@@ -263,11 +263,12 @@ function MemoryMap({lang, compact}: {lang: "fr" | "en";compact:boolean}) {
         @media(max-width:520px){.ys-preview-visuals{grid-template-columns:1fr;height:auto;gap:8px;overflow:visible}.ys-preview .ys-feature-portrait{height:340px}.ys-preview .ys-memory{height:auto}.ys-preview .ys-memory-pin{width:clamp(34px,10vw,52px)}.ys-preview .ys-memory-thumb{height:clamp(22px,7vw,34px)}}
 
         /* Quiet editorial treatment: available video, no continuous animation. */
-        .ys-v2 .ys-memory-pin.ys-video-ready{border:2px solid #f0e8d9!important;box-shadow:0 0 0 2px #e8e0d065,0 3px 16px #0009;z-index:4}
-        .ys-v2 .ys-memory-pin .ys-pin-play{position:absolute;display:grid;place-items:center;top:5px;right:5px;width:23px;height:23px;border:1px solid #e8e0d0;border-radius:50%;background:#141311df;color:#f3ede2;z-index:2;pointer-events:none}
+        .ys-v2 .ys-memory-pin.ys-video-ready{border:2px solid #ccff00!important;box-shadow:0 0 0 2px #0a0a0a,0 5px 20px #000b;z-index:4}
+        .ys-v2 .ys-memory-pin .ys-pin-play{position:absolute;display:grid;place-items:center;top:5px;right:5px;width:23px;height:23px;border:1px solid #ccff00;border-radius:50%;background:#ccff00;color:#0a0a0a;z-index:2;pointer-events:none}
         .ys-pin-play svg{width:14px;height:14px;display:block}
         .ys-v2 .ys-memory-pin .ys-pin-status{display:block;font:10px/1.2 Arial,sans-serif;letter-spacing:.015em;padding:1px 2px 3px;color:#9a958c}
-        .ys-v2 .ys-video-ready .ys-pin-status{color:#eee8da}
+        .ys-v2 .ys-video-ready .ys-pin-status{color:#ccff00;font-weight:700}
+        @media(min-width:521px){.ys-detail .ys-memory-pin{width:clamp(86px,11vw,166px)}.ys-detail .ys-memory-thumb{height:clamp(53px,7.3vw,112px)}}
         .ys-v2 .ys-memory-pin.ys-video-upcoming{border-color:#ad9871!important}
         .ys-v2 .ys-memory-pin.ys-video-upcoming::after{display:block;top:7px;right:7px;bottom:auto;left:auto;width:7px;height:7px;border-radius:50%;background:#d9bd85;box-shadow:0 0 0 3px #171614;pointer-events:none}
         .ys-v2 .ys-video-upcoming .ys-pin-status{color:#e0c89a}
