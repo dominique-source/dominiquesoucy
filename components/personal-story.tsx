@@ -6,7 +6,7 @@ import { videoSource } from "@/lib/video";
 import styles from "./personal-story.module.css";
 
 export const personalStoryPath = "/recits-personnels";
-const poster = "/assets/personal-stories/gymnase.webp";
+const poster = "/assets/personal-stories/raphaelle.webp";
 export const personalStoryTitle = "Je me souviens de Raphaëlle.";
 
 export function PersonalStory({
@@ -59,18 +59,23 @@ export function PersonalStory({
               videoUrl={videoUrl}
               title={personalStoryTitle}
               lang={lang}
-              poster="/assets/personal-stories/raphaelle.webp"
+              poster={poster}
               embedLabel={fr ? "Écouter le récit" : "Watch the story"}
             />
           ) : (
-            <Image
-              src={poster}
-              alt=""
-              width={1440}
-              height={810}
-              sizes="(max-width: 760px) 94vw, 58vw"
-              className={styles.poster}
-            />
+            <Link
+              href={`/${lang}${personalStoryPath}`}
+              aria-label={personalStoryTitle}
+            >
+              <Image
+                src={poster}
+                alt=""
+                width={1440}
+                height={810}
+                sizes="(max-width: 760px) 94vw, 58vw"
+                className={styles.poster}
+              />
+            </Link>
           )}
         </div>
       </div>
