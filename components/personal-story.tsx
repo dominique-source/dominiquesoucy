@@ -7,7 +7,7 @@ import styles from "./personal-story.module.css";
 
 export const personalStoryPath = "/recits-personnels";
 const poster = "/assets/personal-stories/gymnase.webp";
-export const personalStoryTitle = "Je me souviens de Raphaël.";
+export const personalStoryTitle = "Je me souviens de Raphaëlle.";
 
 export function PersonalStory({
   lang,
