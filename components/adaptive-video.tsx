@@ -15,6 +15,7 @@ export type AdaptiveVideoProps = {
   poster?: string | null;
   title: string;
   captions?: string;
+  embedLabel?: string;
   layout?: VideoLayout;
   lang?: Locale;
   cinematicPoster?: CinematicPosterConfig;
@@ -25,6 +26,7 @@ export function AdaptiveVideo({
   poster,
   title,
   captions,
+  embedLabel,
   layout = "article",
   lang = "fr",
   cinematicPoster,
@@ -45,6 +47,7 @@ export function AdaptiveVideo({
         title={title}
         lang={lang}
         captions={captions}
+        embedLabel={embedLabel}
         poster={localVideoPoster(poster)}
         cinematicPoster={cinematicPoster}
       />

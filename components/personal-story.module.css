@@ -79,3 +79,37 @@
     font-size: clamp(2.15rem, 8vw, 4rem);
   }
 }
+
+.media :global(.adaptive-video .video-frame) {
+  box-shadow: 0 0 0 1px #78644e;
+}
+
+.media :global(.video-activation) {
+  align-items: flex-end;
+  background: none;
+  padding: clamp(0.5rem, 1.5vw, 1.15rem);
+}
+
+.media :global(.video-activation .button) {
+  background: #f1e1c9;
+  color: #21150e;
+  border: 1px solid #f1e1c9;
+  font-size: clamp(0.8rem, 1vw, 0.98rem);
+  padding: 0.5rem 0.8rem;
+  text-transform: none;
+}
+
+.media :global(.video-activation .button:hover),
+.media :global(.video-activation .button:focus-visible) {
+  background: #fff7e9;
+  color: #21150e;
+  border-color: #fff7e9;
+}
+
+.media :global(.video-provider-note) {
+  margin: 0.6rem 0 0;
+  color: #d4bea5;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: right;
+}

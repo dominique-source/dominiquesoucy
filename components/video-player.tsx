@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import { videoSource } from "@/lib/video";
 import { localVideoPoster } from "@/lib/video-layout";
 import { CinematicVideoPoster } from "./cinematic-video-poster";
@@ -12,6 +12,7 @@ export function VideoPlayer({
   title,
   lang,
   captions,
+  embedLabel,
   poster,
   cinematicPoster,
 }: {
@@ -19,9 +20,11 @@ export function VideoPlayer({
   title: string;
   lang: Locale;
   captions?: string;
+  embedLabel?: string;
   poster?: string;
   cinematicPoster?: CinematicPosterConfig;
 }) {
+  const privacyNoticeId = useId();
   const [activatedUrl, setActivatedUrl] = useState<string | null>(null);
   const loaded = activatedUrl === url;
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -104,7 +107,8 @@ export function VideoPlayer({
               <button
                 className="button"
                 onClick={() => setActivatedUrl(url)}
-                aria-label={`${d.consent} — ${title}`}
+                aria-label={`${embedLabel ?? d.consent} — ${title}`}
+                aria-describedby={embedLabel ? privacyNoticeId : undefined}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -115,13 +119,18 @@ export function VideoPlayer({
                 >
                   <path d="M7 3v18l15-9z" />
                 </svg>
-                {d.consent}
+                {embedLabel ?? d.consent}
               </button>
-              <p>{d.privacyVideo}</p>
+              {!embedLabel && <p>{d.privacyVideo}</p>}
             </div>
           </div>
         )}
       </div>
+      {embedLabel && source.kind === "embed" && !loaded && (
+        <p className="video-provider-note" id={privacyNoticeId}>
+          {d.privacyVideo}
+        </p>
+      )}
       {source.kind === "file" && (
         <p className="video-caption-note small muted">{d.captions}</p>
       )}

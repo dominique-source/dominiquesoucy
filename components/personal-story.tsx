@@ -59,7 +59,8 @@ export function PersonalStory({
               videoUrl={videoUrl}
               title={personalStoryTitle}
               lang={lang}
-              poster={poster}
+              poster="/assets/personal-stories/raphaelle.webp"
+              embedLabel={fr ? "Écouter le récit" : "Watch the story"}
             />
           ) : (
             <Image
