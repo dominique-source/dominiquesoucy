@@ -177,13 +177,38 @@ html{scroll-behavior:smooth} .chapter{display:block;position:relative;padding:0;
   background: radial-gradient(ellipse at center, #202514, #0a0a0a 75%);
 }
 .archive-teaser button {
-  padding: .75rem 1rem;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: #0a0a0a;
+  cursor: pointer;
+}
+.archive-teaser button img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.archive-teaser button span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 5vw, 64px);
+  aspect-ratio: 1;
   border: 1px solid #ccff00;
+  border-radius: 50%;
+  background: #0a0a0ad9;
+  color: #ccff00;
+}
+.archive-teaser button:hover span,
+.archive-teaser button:focus-visible span {
   background: #ccff00;
   color: #0a0a0a;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
 }
 .archive-teaser iframe { width: 100%; height: 100%; border: 0; }
 @media (max-width: 700px) {
@@ -496,7 +521,15 @@ function pic(src){let im=new Image();im.loading='lazy';im.decoding='async';im.al
   player.className = 'archive-teaser';
   const play = document.createElement('button');
   play.type = 'button';
-  play.textContent = english ? '▶ Watch the teaser' : '▶ Voir le teaser';
+  play.setAttribute('aria-label', english ? 'Watch the PürInstinct Games teaser' : 'Voir le teaser des PürInstinct Games');
+  const cover = document.createElement('img');
+  cover.src = '/assets/journey-v6/purinstinct-games-teaser.webp';
+  cover.alt = '';
+  cover.loading = 'lazy';
+  const symbol = document.createElement('span');
+  symbol.textContent = '▶';
+  symbol.setAttribute('aria-hidden', 'true');
+  play.append(cover, symbol);
   play.addEventListener('click', () => {
     const video = document.createElement('iframe');
     video.title = english ? 'PürInstinct Games teaser' : 'Teaser des PürInstinct Games';
