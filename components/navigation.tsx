@@ -80,12 +80,13 @@ export function MobileNavigation({ lang }: { lang: Locale }) {
         inert={!open}
         aria-label={lang === "fr" ? "Navigation mobile" : "Mobile navigation"}
       >
-        {Object.entries(d.nav).map(([key, label]) => (
+        {Object.entries({forum: 'FORUM 2052', ...d.nav}).map(([key, label]) => (
           <Link
             key={key}
             href={`/${lang}/${key}`}
             aria-current={pathname === `/${lang}/${key}` ? "page" : undefined}
             onClick={(event) => {
+              if (key === 'forum') return;
               event.preventDefault();
               show(label, event.currentTarget);
             }}
@@ -127,12 +128,13 @@ export function DesktopNavigation({ lang }: { lang: Locale }) {
       className="desktop-nav"
       aria-label={lang === "fr" ? "Navigation principale" : "Main navigation"}
     >
-      {Object.entries(dict(lang).nav).map(([key, label]) => (
+      {Object.entries({forum: 'FORUM 2052', ...dict(lang).nav}).map(([key, label]) => (
         <Link
           key={key}
           href={`/${lang}/${key}`}
           onClick={(event) => {
-            event.preventDefault();
+            if (key === 'forum') return;
+              event.preventDefault();
             show(label, event.currentTarget);
           }}
           aria-current={
