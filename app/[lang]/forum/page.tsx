@@ -1,0 +1,18 @@
+import Link from "next/link";
+export const metadata = { title: "SPORT 2052" };
+export default async function Forum({params}:{params:Promise<{lang:string}>}) {
+ const fr=(await params).lang==="fr";
+ const topics=fr?["Sport communautaire","Infrastructures ouvertes","Développement à long terme","Professionnalisation des entraîneurs","Sport scolaire","Technologies et gamification","Gouvernance sportive"]:["Community sport","Open facilities","Long-term development","Professional coaching","School sport","Technology and gamification","Sport governance"];
+ return <div style={{background:"#101010",color:"#f4f4ef",padding:"clamp(24px,6vw,90px)",lineHeight:1.6}}>
+ <section style={{maxWidth:1100,margin:"auto",padding:"60px 0"}}>
+ <p style={{color:"#ccff00",fontWeight:800}}>QUÉBEC · 20–22 AOÛT / AUGUST 2027 · {fr?"DATES PROPOSÉES":"PROPOSED DATES"}</p>
+ <h1 style={{fontSize:"clamp(64px,14vw,180px)",lineHeight:.9,letterSpacing:"-.06em",fontWeight:900}}>SPORT<br/>2052<span style={{color:"#ccff00"}}>.</span></h1>
+ <h2 style={{fontSize:"clamp(24px,4vw,48px)"}}>{fr?"Le grand forum sur l’avenir du sport au Québec":"The forum on the future of sport in Québec"}</h2>
+ <p>{fr?"Et si on repensait le sport à partir des gens qui le pratiquent?":"What if we reimagined sport around the people who play it?"}</p>
+ <a href="#participer" style={{display:"inline-block",background:"#ccff00",color:"#101010",padding:"14px 24px",fontWeight:800}}>{fr?"PRENDRE PART AU MOUVEMENT":"JOIN THE MOVEMENT"}</a>
+ </section>
+ <section style={{maxWidth:1100,margin:"auto",padding:"40px 0",borderTop:"1px solid #555"}}><h2>{fr?"Sept grands chantiers":"Seven key themes"}</h2><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>{topics.map((t,i)=><article key={t} style={{border:"1px solid #555",padding:24}}><span style={{color:"#ccff00"}}>0{i+1}</span><h3>{t}</h3></article>)}</div></section>
+ <section style={{maxWidth:1100,margin:"auto",padding:"40px 0"}}><h2>IMPACT 17</h2><p>{fr?"17 minutes pour défendre une idée, suivies d’un échange avec le public. Chercheurs, jeunes, parents, entraîneurs et citoyens : la parole est à vous.":"17 minutes to present an idea, followed by a public discussion."}</p><h2>PürInstinct Games</h2><p>{fr?"Un festival sportif municipal pour expérimenter le sport communautaire. Lieu et programmation à confirmer avec les partenaires.":"A municipal sports festival. Venue and programme to be confirmed."}</p></section>
+ <section id="participer" style={{maxWidth:1100,margin:"auto",padding:"40px 0",borderTop:"1px solid #555"}}><h2>{fr?"Le Québec prend la parole":"Québec speaks"}</h2><p>{fr?"Proposez une idée, un texte, une recherche ou une vidéo de cinq minutes. Après modération, la communauté pourra voter et commenter. Les contributions populaires et émergentes nourriront le forum, sans remplacer l’expertise scientifique.":"Submit an idea, text, research or five-minute video. Moderated contributions will inform the forum through community voting and discussion."}</p><p>{fr?"À venir : dépôt de contributions, votes, commentaires, infolettre, candidatures de conférenciers, bénévolat et partenariats. Les inscriptions ne sont pas encore ouvertes.":"Coming soon: submissions, voting, comments, newsletter, speaker applications, volunteering and partnerships. Registration is not yet open."}</p></section>
+ <footer style={{maxWidth:1100,margin:"auto",borderTop:"1px solid #555",paddingTop:30}}><h2>{fr?"Moins de spectateurs. Plus de pratiquants.":"Fewer spectators. More participants."}</h2><p>PürInstinct × DominiqueSoucy.com</p><Link href={fr?"/fr":"/en"}>{fr?"Retour à l’accueil":"Back home"}</Link></footer></div>;
+}
