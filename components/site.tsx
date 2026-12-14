@@ -5,6 +5,7 @@ import { dict, type Locale } from "@/lib/i18n";
 import { site } from "@/lib/config";
 import {
   LanguageToggle,
+  StudioForumLink,
 } from "./navigation";
 export function Header({ lang }: { lang: Locale }) {
   return (
@@ -21,6 +22,7 @@ export function Header({ lang }: { lang: Locale }) {
           <Link className="shop-header-link" href={`/${lang}/magasin`}>
             {lang === "fr" ? "Magasin" : "Shop"}
           </Link>
+          <StudioForumLink lang={lang} />
           <LanguageToggle lang={lang} />
         </nav>
         <Link className="studio-header-link private-studio-link" href={`/${lang}/studio-live`} prefetch={false}>
