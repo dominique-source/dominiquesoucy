@@ -5,9 +5,9 @@ export default async function Forum({params}:{params:Promise<{lang:string}>}) {
  const topics=fr?["Sport communautaire","Infrastructures ouvertes","Développement à long terme","Professionnalisation des entraîneurs","Sport scolaire","Technologies et gamification","Gouvernance sportive"]:["Community sport","Open facilities","Long-term development","Professional coaching","School sport","Technology and gamification","Sport governance"];
  return <div style={{background:"#101010",color:"#f4f4ef",padding:"clamp(24px,6vw,90px)",lineHeight:1.6}}>
  <section style={{position:"relative",isolation:"isolate",overflow:"hidden",margin:"calc(-1 * clamp(24px,6vw,90px)) calc(-1 * clamp(24px,6vw,90px)) 48px",minHeight:"min(820px, 88vh)",display:"flex",alignItems:"center",background:"#101010"}}>
- <div aria-hidden="true" style={{position:"absolute",inset:0,zIndex:-2,backgroundImage:"url('/sport-2052-hero.webp')",backgroundSize:"cover",backgroundPosition:"70% center"}}/>
- <div aria-hidden="true" style={{position:"absolute",inset:0,zIndex:-1,background:"linear-gradient(90deg,rgba(0,0,0,.97) 0%,rgba(0,0,0,.86) 27%,rgba(0,0,0,.52) 55%,rgba(0,0,0,.08) 100%)"}}/>
- <div style={{width:"100%",maxWidth:1440,margin:"auto",padding:"clamp(28px,6vw,90px)",boxSizing:"border-box"}}>
+ <img src="/sport-2052-hero.webp" alt="" aria-hidden="true" fetchPriority="high" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",objectPosition:"70% center",zIndex:0,display:"block",maxWidth:"none"}}/>
+ <div aria-hidden="true" style={{position:"absolute",inset:0,zIndex:1,background:"linear-gradient(90deg,rgba(0,0,0,.90) 0%,rgba(0,0,0,.70) 27%,rgba(0,0,0,.24) 55%,transparent 100%)"}}/>
+ <div style={{position:"relative",zIndex:2,width:"100%",maxWidth:1440,margin:"auto",padding:"clamp(28px,6vw,90px)",boxSizing:"border-box"}}>
  <div style={{maxWidth:590}}>
  <p style={{color:"#ccff00",fontSize:13,fontWeight:800,letterSpacing:".06em",margin:"0 0 20px"}}>{fr?"QUÉBEC · 20–22 AOÛT 2027 · DATES PROPOSÉES":"QUÉBEC · AUGUST 20–22, 2027 · PROPOSED DATES"}</p>
  <h1 style={{fontSize:"clamp(70px,10vw,148px)",lineHeight:.92,letterSpacing:"-.045em",fontWeight:900,fontStyle:"italic",margin:"0 0 24px"}}>SPORT<br/>2052<span style={{color:"#ccff00"}}>.</span></h1>
