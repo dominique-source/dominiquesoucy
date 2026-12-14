@@ -80,13 +80,12 @@ export function MobileNavigation({ lang }: { lang: Locale }) {
         inert={!open}
         aria-label={lang === "fr" ? "Navigation mobile" : "Mobile navigation"}
       >
-        {Object.entries({forum: 'FORUM 2052', ...d.nav}).map(([key, label]) => (
+        {Object.entries(d.nav).map(([key, label]) => (
           <Link
             key={key}
             href={`/${lang}/${key}`}
             aria-current={pathname === `/${lang}/${key}` ? "page" : undefined}
             onClick={(event) => {
-              if (key === 'forum') return;
               event.preventDefault();
               show(label, event.currentTarget);
             }}
@@ -128,13 +127,12 @@ export function DesktopNavigation({ lang }: { lang: Locale }) {
       className="desktop-nav"
       aria-label={lang === "fr" ? "Navigation principale" : "Main navigation"}
     >
-      {Object.entries({forum: 'FORUM 2052', ...dict(lang).nav}).map(([key, label]) => (
+      {Object.entries(dict(lang).nav).map(([key, label]) => (
         <Link
           key={key}
           href={`/${lang}/${key}`}
           onClick={(event) => {
-            if (key === 'forum') return;
-              event.preventDefault();
+            event.preventDefault();
             show(label, event.currentTarget);
           }}
           aria-current={
@@ -147,4 +145,10 @@ export function DesktopNavigation({ lang }: { lang: Locale }) {
       <ComingSoon lang={lang} notice={notice} />
     </nav>
   );
+}
+
+export function StudioForumLink({ lang }: { lang: Locale }) {
+  const pathname = usePathname();
+  if (!/^\/(fr|en)\/studio-(live|analyse|site|stories)(\/|$)/.test(pathname)) return null;
+  return <Link className="shop-header-link" href={`/${lang}/forum`}>SPORT 2052</Link>;
 }
