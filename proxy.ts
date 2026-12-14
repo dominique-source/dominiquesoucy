@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 export function proxy(request: NextRequest) {
   const p = request.nextUrl.pathname;
-  if (p === "/journey-prototype-v3.html" || p === "/journey-prototype-v6.html") {
+  if (p === "/sport-2052-hero.webp" || p === "/journey-prototype-v3.html" || p === "/journey-prototype-v6.html") {
     return NextResponse.next();
   }
   if (/^\/(fr|en)(\/|$)/.test(p)) {
