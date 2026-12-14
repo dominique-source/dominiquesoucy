@@ -1,3 +1,4 @@
+import CitizenForum from "./citizen-forum";
 import Manifesto from "./manifesto";
 import Chantiers from "./chantiers";
 import Vision from "./vision";
@@ -25,7 +26,8 @@ export default async function Forum({params}:{params:Promise<{lang:string}>}) {
  <Manifesto fr={fr}/>
  <Vision fr={fr}/>
  <Chantiers fr={fr}/>
+ <CitizenForum fr={fr}/>
  <section style={{maxWidth:1100,margin:"auto",padding:"40px 0"}}><h2>IMPACT 17</h2><p>{fr?"17 minutes pour défendre une idée, suivies d’un échange avec le public. Chercheurs, jeunes, parents, entraîneurs et citoyens : la parole est à vous.":"17 minutes to present an idea, followed by a public discussion."}</p><h2>PürInstinct Games</h2><p>{fr?"Un festival sportif municipal pour expérimenter le sport communautaire. Lieu et programmation à confirmer avec les partenaires.":"A municipal sports festival. Venue and programme to be confirmed."}</p></section>
- <section id="participer" style={{maxWidth:1100,margin:"auto",padding:"40px 0",borderTop:"1px solid #555"}}><h2>{fr?"Le Québec prend la parole":"Québec speaks"}</h2><p>{fr?"Proposez une idée, un texte, une recherche ou une vidéo de cinq minutes. Après modération, la communauté pourra voter et commenter. Les contributions populaires et émergentes nourriront le forum, sans remplacer l’expertise scientifique.":"Submit an idea, text, research or five-minute video. Moderated contributions will inform the forum through community voting and discussion."}</p><p>{fr?"À venir : dépôt de contributions, votes, commentaires, infolettre, candidatures de conférenciers, bénévolat et partenariats. Les inscriptions ne sont pas encore ouvertes.":"Coming soon: submissions, voting, comments, newsletter, speaker applications, volunteering and partnerships. Registration is not yet open."}</p></section>
+ <section id="participer" style={{maxWidth:1100,margin:"auto",padding:"40px 0"}}><h2>{fr?"Participer au mouvement":"Join the movement"}</h2><p>{fr?"Inscriptions, infolettre, bénévolat et partenariats à venir.":"Registration, newsletter, volunteering and partnerships coming soon."}</p></section>
  <footer style={{maxWidth:1100,margin:"auto",borderTop:"1px solid #555",paddingTop:30}}><h2>{fr?"Moins de spectateurs. Plus de pratiquants.":"Fewer spectators. More participants."}</h2><p>PürInstinct × DominiqueSoucy.com</p><Link href={fr?"/fr":"/en"}>{fr?"Retour à l’accueil":"Back home"}</Link></footer></div>;
 }
