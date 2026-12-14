@@ -1,3 +1,4 @@
+import Manifesto from "./manifesto";
 import Link from "next/link";
 export const metadata = { title: "SPORT 2052" };
 export default async function Forum({params}:{params:Promise<{lang:string}>}) {
@@ -19,6 +20,7 @@ export default async function Forum({params}:{params:Promise<{lang:string}>}) {
  </div>
  <p style={{borderTop:"1px solid #ffffff55",maxWidth:430,paddingTop:18,marginTop:28,fontSize:14}}>{fr?"Une initiative de":"An initiative by"}<br/><strong>PürInstinct <span style={{color:"#ccff00"}}>×</span> DominiqueSoucy.com</strong></p>
  </div></div></section>
+ <Manifesto fr={fr}/>
  <section id="projet" style={{maxWidth:1100,margin:"auto",padding:"40px 0",borderTop:"1px solid #555"}}><h2>{fr?"Sept grands chantiers":"Seven key themes"}</h2><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>{topics.map((t,i)=><article key={t} style={{border:"1px solid #555",padding:24}}><span style={{color:"#ccff00"}}>0{i+1}</span><h3>{t}</h3></article>)}</div></section>
  <section style={{maxWidth:1100,margin:"auto",padding:"40px 0"}}><h2>IMPACT 17</h2><p>{fr?"17 minutes pour défendre une idée, suivies d’un échange avec le public. Chercheurs, jeunes, parents, entraîneurs et citoyens : la parole est à vous.":"17 minutes to present an idea, followed by a public discussion."}</p><h2>PürInstinct Games</h2><p>{fr?"Un festival sportif municipal pour expérimenter le sport communautaire. Lieu et programmation à confirmer avec les partenaires.":"A municipal sports festival. Venue and programme to be confirmed."}</p></section>
  <section id="participer" style={{maxWidth:1100,margin:"auto",padding:"40px 0",borderTop:"1px solid #555"}}><h2>{fr?"Le Québec prend la parole":"Québec speaks"}</h2><p>{fr?"Proposez une idée, un texte, une recherche ou une vidéo de cinq minutes. Après modération, la communauté pourra voter et commenter. Les contributions populaires et émergentes nourriront le forum, sans remplacer l’expertise scientifique.":"Submit an idea, text, research or five-minute video. Moderated contributions will inform the forum through community voting and discussion."}</p><p>{fr?"À venir : dépôt de contributions, votes, commentaires, infolettre, candidatures de conférenciers, bénévolat et partenariats. Les inscriptions ne sont pas encore ouvertes.":"Coming soon: submissions, voting, comments, newsletter, speaker applications, volunteering and partnerships. Registration is not yet open."}</p></section>
