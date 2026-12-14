@@ -1,4 +1,5 @@
 import CitizenForum from "./citizen-forum";
+import Impact from "./impact";
 import Manifesto from "./manifesto";
 import Chantiers from "./chantiers";
 import Vision from "./vision";
@@ -27,7 +28,8 @@ export default async function Forum({params}:{params:Promise<{lang:string}>}) {
  <Vision fr={fr}/>
  <Chantiers fr={fr}/>
  <CitizenForum fr={fr}/>
- <section style={{maxWidth:1100,margin:"auto",padding:"40px 0"}}><h2>IMPACT 17</h2><p>{fr?"17 minutes pour défendre une idée, suivies d’un échange avec le public. Chercheurs, jeunes, parents, entraîneurs et citoyens : la parole est à vous.":"17 minutes to present an idea, followed by a public discussion."}</p><h2>PürInstinct Games</h2><p>{fr?"Un festival sportif municipal pour expérimenter le sport communautaire. Lieu et programmation à confirmer avec les partenaires.":"A municipal sports festival. Venue and programme to be confirmed."}</p></section>
+ <Impact fr={fr}/>
+ <section style={{maxWidth:1100,margin:"auto",padding:"40px 0"}}><h2>PürInstinct Games</h2><p>{fr?"Un festival sportif municipal pour expérimenter le sport communautaire. Lieu et programmation à confirmer avec les partenaires.":"A municipal sports festival. Venue and programme to be confirmed."}</p></section>
  <section id="participer" style={{maxWidth:1100,margin:"auto",padding:"40px 0"}}><h2>{fr?"Participer au mouvement":"Join the movement"}</h2><p>{fr?"Inscriptions, infolettre, bénévolat et partenariats à venir.":"Registration, newsletter, volunteering and partnerships coming soon."}</p></section>
  <footer style={{maxWidth:1100,margin:"auto",borderTop:"1px solid #555",paddingTop:30}}><h2>{fr?"Moins de spectateurs. Plus de pratiquants.":"Fewer spectators. More participants."}</h2><p>PürInstinct × DominiqueSoucy.com</p><Link href={fr?"/fr":"/en"}>{fr?"Retour à l’accueil":"Back home"}</Link></footer></div>;
 }
