@@ -149,6 +149,6 @@ export function DesktopNavigation({ lang }: { lang: Locale }) {
 
 export function StudioForumLink({ lang }: { lang: Locale }) {
   const pathname = usePathname();
-  if (!/^\/(fr|en)\/studio-(live|analyse|site|stories)(\/|$)/.test(pathname)) return null;
-  return <Link className="shop-header-link" href={`/${lang}/forum`}>SPORT 2052</Link>;
+  if (!/^\/(fr|en)\/studio-(live|analyse|site|stories|sport2052)(\/|$)/.test(pathname)) return null;
+  return <Link className="shop-header-link" href={`/${lang}/studio-sport2052`}>SPORT 2052</Link>;
 }

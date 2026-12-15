@@ -1,6 +1,8 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
+  function admin() { return request.auth != null && request.auth.token.email_verified == true && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+  match /admins/{uid} { allow get: if request.auth != null && request.auth.uid == uid; }
   match /newsletter/{uid} {
    allow create, update: if request.auth != null && request.auth.uid == uid
     && request.auth.token.email_verified == true
@@ -73,6 +75,19 @@ service cloud.firestore {
     && request.resource.data.description is string && request.resource.data.description.size() <= 3000
     && request.resource.data.status == 'pending'
     && request.resource.data.createdAt == request.time;
+  }
+  match /{group}/{id} {
+   allow read: if admin() && group in ['newsletter','impactApplications','volunteerApplications','partnerApplications','resourceSuggestions','resources'];
+   allow update: if admin() && group in ['impactApplications','volunteerApplications','partnerApplications','resourceSuggestions']
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+    && request.resource.data.status in ['pending','accepted','rejected'];
+   allow create: if admin() && group == 'resources'
+    && request.resource.data.keys().hasOnly(['title','url','category','description'])
+    && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
+    && request.resource.data.url is string && request.resource.data.url.size() <= 1500 && request.resource.data.url.matches('https://.+')
+    && request.resource.data.category in ['science','statistiques','international','pedagogie','politiques','livres']
+    && request.resource.data.description is string && request.resource.data.description.size() <= 3000;
+   allow delete: if admin() && group == 'resources';
   }
   match /{document=**} { allow read, write: if false; }
  }
