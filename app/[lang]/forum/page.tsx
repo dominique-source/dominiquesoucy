@@ -1,3 +1,4 @@
+import Account from "./account";
 import Join from "./join";
 import Toolbox from "./toolbox";
 import CitizenForum from "./citizen-forum";
@@ -26,6 +27,7 @@ export default async function Forum({params}:{params:Promise<{lang:string}>}) {
  </div>
  <p style={{borderTop:"1px solid #ffffff55",maxWidth:430,paddingTop:18,marginTop:28,fontSize:14}}>{fr?"Une initiative de":"An initiative by"}<br/><strong>PürInstinct <span style={{color:"#ccff00"}}>×</span> DominiqueSoucy.com</strong></p>
  </div></div></section>
+ <Account fr={fr}/>
  <Manifesto fr={fr}/>
  <Vision fr={fr}/>
  <Chantiers fr={fr}/>
