@@ -34,6 +34,31 @@ service cloud.firestore {
    allow get: if request.auth != null && request.auth.uid == uid;
    allow list, update, delete: if false;
   }
+  function applicationBase(uid) {
+   return request.auth != null && request.auth.uid == uid
+    && request.auth.token.email_verified == true
+    && request.resource.data.email == request.auth.token.email
+    && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+    && request.resource.data.language in ['fr','en']
+    && request.resource.data.consent == true
+    && request.resource.data.status == 'pending'
+    && request.resource.data.createdAt == request.time;
+  }
+  match /volunteerApplications/{uid} {
+   allow create: if applicationBase(uid)
+    && request.resource.data.keys().hasOnly(['name','email','language','consent','status','createdAt','availability','skills'])
+    && request.resource.data.availability is string && request.resource.data.availability.size() > 0 && request.resource.data.availability.size() <= 500
+    && request.resource.data.skills is string && request.resource.data.skills.size() > 0 && request.resource.data.skills.size() <= 3000;
+   allow get: if request.auth != null && request.auth.uid == uid;
+  }
+  match /partnerApplications/{uid} {
+   allow create: if applicationBase(uid)
+    && request.resource.data.keys().hasOnly(['name','email','language','consent','status','createdAt','organization','partnerType','proposal'])
+    && request.resource.data.organization is string && request.resource.data.organization.size() > 0 && request.resource.data.organization.size() <= 180
+    && request.resource.data.partnerType in ['municipality','university','school','business','community','other']
+    && request.resource.data.proposal is string && request.resource.data.proposal.size() > 0 && request.resource.data.proposal.size() <= 5000;
+   allow get: if request.auth != null && request.auth.uid == uid;
+  }
   match /{document=**} { allow read, write: if false; }
  }
 }
