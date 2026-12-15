@@ -59,6 +59,21 @@ service cloud.firestore {
     && request.resource.data.proposal is string && request.resource.data.proposal.size() > 0 && request.resource.data.proposal.size() <= 5000;
    allow get: if request.auth != null && request.auth.uid == uid;
   }
+  match /resources/{id} {
+   allow read: if true;
+  }
+  match /resourceSuggestions/{id} {
+   allow create: if request.auth != null
+    && request.auth.token.email_verified == true
+    && request.resource.data.uid == request.auth.uid
+    && request.resource.data.keys().hasOnly(['uid','title','url','category','description','status','createdAt'])
+    && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 200
+    && request.resource.data.url is string && request.resource.data.url.size() <= 1500 && request.resource.data.url.matches('https://.+')
+    && request.resource.data.category in ['science','statistiques','international','pedagogie','politiques','livres']
+    && request.resource.data.description is string && request.resource.data.description.size() <= 3000
+    && request.resource.data.status == 'pending'
+    && request.resource.data.createdAt == request.time;
+  }
   match /{document=**} { allow read, write: if false; }
  }
 }
