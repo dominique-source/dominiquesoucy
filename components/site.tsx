@@ -22,6 +22,7 @@ export function Header({ lang }: { lang: Locale }) {
           <Link className="shop-header-link" href={`/${lang}/magasin`}>
             {lang === "fr" ? "Magasin" : "Shop"}
           </Link>
+          <Link href={`/${lang}/forum`} aria-label="SPORT 2052" title="Vision 2052" style={{display:"inline-flex",alignItems:"center",justifyContent:"center",background:"#ccff00",color:"#101010",padding:"5px 9px",fontWeight:900,fontSize:14,lineHeight:1.2,borderRadius:3,textDecoration:"none",whiteSpace:"nowrap"}}>2052</Link>
           <StudioForumLink lang={lang} />
           <LanguageToggle lang={lang} />
         </nav>

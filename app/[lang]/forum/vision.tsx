@@ -15,7 +15,7 @@ return <section className="v2052" aria-label={fr?"La vision 2052":"Vision 2052"}
 <div className="v2052-stage"><img className="v2052-poster" src="/assets/sport-2052-vision.webp" alt={fr?"La vision 2052 : et si on construisait le sport de demain?":"Vision 2052: building the future of sport"} loading="lazy"/>
 <div className={"v2052-dim"+(active!==null?" on":"")}/>
 <div className="v2052-tabs" onMouseLeave={()=>setActive(null)}>{items.map((item,i)=><div key={i} className={"v2052-cell"+(active===i?" selected":"")} onMouseEnter={()=>setActive(i)}>
-<button aria-expanded={active===i} aria-label={item[fr?0:1]} onFocus={()=>setActive(i)} onClick={()=>setActive(active===i?null:i)}><span>{item[fr?0:1]}</span></button>
+<button aria-expanded={active===i} aria-label={item[fr?0:1]} onFocus={()=>setActive(i)} onClick={()=>setActive(active===i?null:i)}><span>{item[fr?0:1]}</span><b aria-hidden="true" style={{position:"absolute",right:5,top:0,color:"#ccff00",fontSize:22,textShadow:"0 1px 4px #000"}}>+</b></button>
 {active===i&&<div className="v2052-pop" style={{left:i<2?0:i>4?"auto":"50%",right:i>4?0:"auto",transform:i>1&&i<5?"translateX(-50%)":undefined}}><img src={item[5]==="leader"?"/assets/sport-2052-vision.webp":"/assets/sport-2052-vision-"+item[5]+".webp"} alt=""/><div className="v2052-text"><small>VISION 2052 / 0{i+1}</small><h3>{item[fr?0:1]}</h3><p>{item[fr?3:4]}</p></div></div>}
 </div>)}</div></div>
 <style>{`
