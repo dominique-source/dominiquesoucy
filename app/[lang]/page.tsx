@@ -1,3 +1,4 @@
+import { RoadToGames } from "@/components/road-to-games";
 import { Conferences } from "@/components/conferences";
 import { ImpactSection } from "@/components/impact-section";
 import { PersonalStory } from "@/components/personal-story";
@@ -47,6 +48,7 @@ export default async function Home({
       <MediaLibrary lang={lang} />
       <ImpactSection lang={lang} />
       <Conferences lang={lang} />
+      <RoadToGames lang={lang} />
       <YoungerSelf lang={lang} />
       <PersonalStory lang={lang} />
       <section
