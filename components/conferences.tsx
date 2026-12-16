@@ -5,7 +5,7 @@ import styles from "./conferences.module.css";
 const conferences = [
   {
     url: "https://youtu.be/74iuhFPsMRo",
-    poster: "/assets/conferences/gerald-fillion.webp",
+    poster: "/assets/conferences/gerald-fillion-hd.webp",
     venue: "École secondaire Gérald-Fillion",
     title: { fr: "Conférence improvisée", en: "Impromptu talk" },
   },
