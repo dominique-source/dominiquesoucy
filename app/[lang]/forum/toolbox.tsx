@@ -4,9 +4,9 @@ import {collection,query,where,limit,getDocs,addDoc,serverTimestamp} from "fireb
 import {getSport2052Firebase} from "./firebase";
 type Resource={id:string;title:string;url:string;description:string};
 const items=[
-["science","⚛","Recherches scientifiques","Scientific research","Études et publications universitaires","Academic studies and publications"],
-["statistiques","▥","Données et statistiques","Data and statistics","Portrait du sport au Québec","A portrait of sport in Québec"],
-["international","◎","Modèles internationaux","International models","Les meilleures pratiques ailleurs dans le monde","Best practices around the world"],
+["science","⚛","Recherches scientifiques","Scientific research","Sciences du sport, sciences humaines et philosophie","Sport science, humanities and philosophy"],
+["statistiques","▥","Données et statistiques","Data and statistics","Évolution historique et portrait du sport au Québec","Historical evolution and current picture of sport in Québec"],
+["international","◎","Modèles internationaux","International models","Modèles, réussites et limites ailleurs dans le monde","Models, successes and limitations around the world"],
 ["pedagogie","◇","Outils pédagogiques","Educational tools","Ressources pour les parents, enseignants et entraîneurs","Resources for parents, teachers and coaches"],
 ["politiques","▤","Rapports et politiques publiques","Reports and public policies","Documents gouvernementaux et institutionnels","Government and institutional documents"],
 ["livres","▱","Livres et documentaires","Books and documentaries","Pour approfondir notre réflexion collective","To deepen our collective understanding"]];

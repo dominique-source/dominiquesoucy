@@ -1,13 +1,13 @@
 "use client";
 import {useState} from "react";
 const items=[
-["Inclusif pour tous","Inclusive for all","users","Un sport où chacun trouve sa place, peu importe son âge, ses capacités ou ses moyens.","Sport where everyone belongs, regardless of age, ability or means.","inclusion"],
+["Inclusif pour tous","Inclusive for all","users","Écouter et rejoindre les sportifs comme les non-sportifs, quels que soient leur âge, leur vécu, leurs capacités ou leurs moyens.","Listen to and reach participants and non-participants, regardless of age, experience, ability or means.","inclusion"],
 ["Des espaces accessibles","Accessible spaces","dumbbell","Des installations simples, nombreuses et ouvertes aux communautés, près de chez soi.","Simple, plentiful facilities open to communities, close to home.","espaces"],
-["Sain et durable","Healthy and sustainable","leaf","Une pratique qui respecte la santé, le plaisir et le rythme de développement de chacun.","Participation that respects health, enjoyment and individual development.","sante"],
-["Soutenu par la science","Supported by science","brain","Des décisions éclairées par la recherche et les connaissances sur le développement humain.","Decisions informed by research and human development.","science"],
-["Un véritable parcours éducatif","A genuine educational pathway","graduation","Des entraîneurs formés et des expériences sportives qui favorisent les apprentissages à long terme.","Trained coaches and sporting experiences that foster lifelong learning.","education"],
+["Sain et durable","Healthy and sustainable","leaf","Une pratique au service du développement physique, psychologique, social et émotionnel de chaque personne.","Participation that supports each person’s physical, psychological, social and emotional development.","sante"],
+["Soutenu par la science","Supported by science","brain","Croiser les sciences du sport, la sociologie, l’histoire et la philosophie. Étudier les réussites et les erreurs du passé avant de se projeter.","Combine sport science, sociology, history and philosophy. Study past successes and failures before looking ahead.","science"],
+["Un véritable parcours éducatif","A genuine educational pathway","graduation","Former des personnes avant de former des athlètes. La pratique sportive est un outil éducatif, non une fin en soi.","Develop people before athletes. Sport is an educational tool, not an end in itself.","education"],
 ["Ancré dans nos communautés","Rooted in our communities","community","Des lieux de rencontre intergénérationnels où le sport rassemble les citoyens.","Intergenerational gathering places where sport brings citizens together.","communaute"],
-["Un Québec leader en sport","Québec as a sport leader","flag","Une vision collective à long terme qui place la participation au cœur des décisions.","A shared long-term vision that puts participation at the heart of decisions.","leader"]
+["Un Québec leader en sport","Québec as a sport leader","flag","Explorer plusieurs modèles, évaluer les ressources disponibles et la volonté collective, ainsi que les effets sur les institutions et les participants.","Explore multiple models, assess available resources and collective willingness, and consider impacts on institutions and participants.","leader"]
 ];
 export default function Vision({fr}:{fr:boolean}){
 const [active,setActive]=useState<number|null>(null);
