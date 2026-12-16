@@ -1,0 +1,52 @@
+.section {
+  background: #121110;
+  color: #f4eee1;
+  padding: clamp(2rem, 6vw, 6rem) clamp(1rem, 5vw, 5rem);
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
+  gap: clamp(1.25rem, 5vw, 5rem);
+  align-items: center;
+  max-width: 90rem;
+  margin-inline: auto;
+  border-top: 1px solid #5b4f40;
+  padding-top: clamp(2rem, 5vw, 4rem);
+}
+
+.panel h2,
+.panel h3 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-weight: 400;
+  color: inherit;
+  text-transform: none;
+}
+
+.panel h2 { font-size: clamp(2.5rem, 5.5vw, 5.5rem); line-height: .98; }
+.panel h3 { font-size: clamp(1.4rem, 3vw, 2.4rem); }
+.panel header p { max-width: 30ch; color: #cfc3b3; }
+
+.rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  gap: 1rem;
+  margin: 0;
+  padding: 2px 2px 0.6rem;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.rail[data-multiple="true"] { grid-auto-columns: 88%; }
+.rail li { min-width: 0; scroll-snap-align: start; }
+.rail :global(.adaptive-video .video-frame) { box-shadow: 0 0 0 1px #806747; }
+.rail :global(.video-activation .button) { background: #e7b981; color: #17110c; }
+.rail :global(.video-provider-note) { margin: .4rem 0 0; color: #cfc3b3; font-size: .75rem; }
+.venue { margin: .9rem 0 .3rem; color: #e7b981; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; }
+
+@media (max-width: 750px) {
+  .panel { grid-template-columns: 1fr; }
+}

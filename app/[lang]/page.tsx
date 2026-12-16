@@ -1,3 +1,4 @@
+import { Conferences } from "@/components/conferences";
 import { ImpactSection } from "@/components/impact-section";
 import { PersonalStory } from "@/components/personal-story";
 import { YoungerSelf } from "@/components/younger-self";
@@ -45,6 +46,7 @@ export default async function Home({
       <CinematicHero lang={lang} />
       <MediaLibrary lang={lang} />
       <ImpactSection lang={lang} />
+      <Conferences lang={lang} />
       <YoungerSelf lang={lang} />
       <PersonalStory lang={lang} />
       <section
