@@ -1,0 +1,64 @@
+.section {
+  background: #13100f;
+  color: #fff3df;
+}
+.stage {
+  background: linear-gradient(#100a07aa, transparent 31%, transparent 72%, #100a0799),
+    url("/assets/barbershop/studio.webp") center center / cover no-repeat;
+  padding: clamp(2rem, 5vw, 5rem) 1rem;
+  text-align: center;
+}
+.stage h2 {
+  color: inherit;
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 5.5rem);
+  line-height: 1;
+  text-wrap: balance;
+}
+.stage h2 span { font-size: .65em; vertical-align: .12em; }
+.intro { color: #f0d6b7; margin: .75rem 0 1.4rem; }
+.player { width: min(58vw, 940px); margin-inline: auto; }
+.player :global(.adaptive-video .video-frame) {
+  box-shadow: 0 0 0 2px #e74d40, 0 12px 34px #000a;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.player :global(.video-activation .button) { background: #fff0da; color: #231513; }
+.player :global(.video-provider-note) { color: #f0d6b7; font-size: .75rem; margin: .45rem 0 0; }
+.episodeLabel { color: #fff3df; font-weight: 800; margin: .9rem 0 0; }
+.episodes { max-width: 95rem; margin-inline: auto; padding: 1.25rem clamp(1rem, 5vw, 4rem); }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.toolbar h3 { margin: 0; color: inherit; }
+.arrows { display: flex; gap: .5rem; }
+.arrows button { padding: .55rem .85rem; background: #251c18; color: inherit; border: 1px solid #c79c78; cursor: pointer; }
+.rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 3rem) / 4);
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: .8rem 2px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.rail li { min-width: 0; scroll-snap-align: start; }
+.rail button {
+  width: 100%;
+  text-align: left;
+  padding: 0;
+  overflow: hidden;
+  background: #251c18;
+  border: 2px solid #6d594a;
+  border-radius: 8px;
+  color: inherit;
+  cursor: pointer;
+}
+.rail button[aria-pressed="true"] { border-color: #e74d40; }
+.rail img { width: 100%; height: auto; display: block; }
+.rail span { display: block; padding: .6rem; }
+@media (max-width: 700px) {
+  .stage { background-size: auto, 100% auto; background-position: center, center bottom; }
+  .player { width: 100%; }
+  .rail { grid-auto-columns: 66%; }
+}

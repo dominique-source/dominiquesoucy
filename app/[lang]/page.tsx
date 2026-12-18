@@ -1,3 +1,4 @@
+import { Barbershop } from "@/components/barbershop";
 import { RoadToGames } from "@/components/road-to-games";
 import { Conferences } from "@/components/conferences";
 import { ImpactSection } from "@/components/impact-section";
@@ -47,6 +48,7 @@ export default async function Home({
       <CinematicHero lang={lang} />
       <MediaLibrary lang={lang} />
       <ImpactSection lang={lang} />
+      <Barbershop lang={lang} />
       <Conferences lang={lang} />
       <RoadToGames lang={lang} />
       <YoungerSelf lang={lang} />
