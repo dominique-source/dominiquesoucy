@@ -15,6 +15,7 @@ export function VideoPlayer({
   embedLabel,
   poster,
   cinematicPoster,
+  controlsBelowPoster = false,
 }: {
   url: string;
   title: string;
@@ -22,6 +23,7 @@ export function VideoPlayer({
   captions?: string;
   embedLabel?: string;
   poster?: string;
+  controlsBelowPoster?: boolean;
   cinematicPoster?: CinematicPosterConfig;
 }) {
   const privacyNoticeId = useId();
@@ -36,6 +38,28 @@ export function VideoPlayer({
   const d = dict(lang);
   const approvedPoster = localVideoPoster(poster);
   if (!source) return null;
+  const activation = (
+    <div className={controlsBelowPoster ? "video-activation-below" : "video-activation"}>
+      <button
+        className="button"
+        onClick={() => setActivatedUrl(url)}
+        aria-label={`${embedLabel ?? d.consent} — ${title}`}
+        aria-describedby={embedLabel ? privacyNoticeId : undefined}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          aria-hidden="true"
+          fill="currentColor"
+        >
+          <path d="M7 3v18l15-9z" />
+        </svg>
+        {embedLabel ?? d.consent}
+      </button>
+      {!embedLabel && <p>{d.privacyVideo}</p>}
+    </div>
+  );
   return (
     <div className="video-player-shell">
       <div className="video-frame">
@@ -86,7 +110,7 @@ export function VideoPlayer({
           />
         ) : (
           <div
-            className={`video-placeholder ${approvedPoster ? "has-poster" : ""}`}
+            className={`video-placeholder ${approvedPoster ? "has-poster" : ""} ${controlsBelowPoster ? "video-placeholder-unobstructed" : ""}`}
           >
             {approvedPoster ? (
               <Image
@@ -103,29 +127,11 @@ export function VideoPlayer({
                 DS<span>.</span>
               </span>
             )}
-            <div className="video-activation">
-              <button
-                className="button"
-                onClick={() => setActivatedUrl(url)}
-                aria-label={`${embedLabel ?? d.consent} — ${title}`}
-                aria-describedby={embedLabel ? privacyNoticeId : undefined}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  aria-hidden="true"
-                  fill="currentColor"
-                >
-                  <path d="M7 3v18l15-9z" />
-                </svg>
-                {embedLabel ?? d.consent}
-              </button>
-              {!embedLabel && <p>{d.privacyVideo}</p>}
-            </div>
+            {!controlsBelowPoster && activation}
           </div>
         )}
       </div>
+      {controlsBelowPoster && source.kind === "embed" && !loaded && !cinematicPoster?.visible && activation}
       {embedLabel && source.kind === "embed" && !loaded && (
         <p className="video-provider-note" id={privacyNoticeId}>
           {d.privacyVideo}

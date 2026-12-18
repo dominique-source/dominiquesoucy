@@ -18,6 +18,7 @@ export type AdaptiveVideoProps = {
   embedLabel?: string;
   layout?: VideoLayout;
   lang?: Locale;
+  controlsBelowPoster?: boolean;
   cinematicPoster?: CinematicPosterConfig;
 };
 export function AdaptiveVideo({
@@ -30,6 +31,7 @@ export function AdaptiveVideo({
   layout = "article",
   lang = "fr",
   cinematicPoster,
+  controlsBelowPoster,
 }: AdaptiveVideoProps) {
   if (!videoSource(videoUrl)) return null;
   return (
@@ -50,6 +52,7 @@ export function AdaptiveVideo({
         embedLabel={embedLabel}
         poster={localVideoPoster(poster)}
         cinematicPoster={cinematicPoster}
+        controlsBelowPoster={controlsBelowPoster}
       />
     </div>
   );

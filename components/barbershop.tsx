@@ -37,6 +37,7 @@ export function Barbershop({ lang }: { lang: Locale }) {
           <AdaptiveVideo
             key={active.video}
             videoUrl={active.video}
+            controlsBelowPoster
             poster={active.cover}
             title={label}
             embedLabel={fr ? "Voir l’épisode" : "Watch the episode"}
