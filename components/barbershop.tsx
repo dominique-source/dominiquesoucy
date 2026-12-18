@@ -10,7 +10,7 @@ const episodes = [
   {
     number: 1,
     guest: "Pascal Jobin",
-    video: "https://youtu.be/E1umJFTMjto",
+    video: "https://youtu.be/M3kT587KU_o",
     cover: "/assets/barbershop/pascal-jobin.webp",
   },
 ];
