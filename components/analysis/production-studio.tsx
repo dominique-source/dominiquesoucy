@@ -1,4 +1,5 @@
 "use client";
+import { DynamicCaptions } from "./dynamic-captions";
 import { decodeLocalAudio,chunkRanges,makeMonoWavChunk } from "@/lib/analysis/local-audio-chunks";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import Link from "next/link";
@@ -598,6 +599,10 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
         {saveLabel}
       </div>
     </header>
+    <details className="studio-simple-details">
+      <summary>Dynamic Captions Studio</summary>
+      <DynamicCaptions key={project.id} projectId={project.id} transcript={project.transcript} source={files.audio} fr={fr}/>
+    </details>
     {transcriptionFailure&&<div className="studio-transcription-banner" role="alert">
       <strong>{fr?"TRANSCRIPTION EN ÉCHEC":"TRANSCRIPTION FAILED"}</strong>
       <span>{transcriptionFailure.code}</span>
