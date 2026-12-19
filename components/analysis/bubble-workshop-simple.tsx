@@ -134,6 +134,8 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const freezeCanvas=useRef<HTMLCanvasElement>(null);
   const freezeKey=useRef("");
   const [playTime,setPlayTime]=useState(0);
+  const [durationOffset,setDurationOffset]=useState(0);
+  const durationDrag=useRef<number|null>(null);
   const [imageEditor,setImageEditor]=useState<{
     clipId:string;asset:string;placement:DjPlacement;eventId?:string;pad?:string;saveSlot?:(placement:DjPlacement)=>boolean;
   }|null>(null);
@@ -188,13 +190,13 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   useEffect(()=>{
     const player=videoRef.current;
     player?.pause();
-    if(player&&current&&current.end>current.start){
+    if(player&&current){
       const seek=()=>{if(current.start<player.duration){try{player.currentTime=current.start}catch{}}};
       if(player.readyState>=1)seek();
       else player.addEventListener("loadedmetadata",seek,{once:true});
       return()=>player.removeEventListener("loadedmetadata",seek);
     }
-  },[current?.id,current?.start,current?.end,previewUrl,view,mediaDuration]);
+  },[current?.id,current?.start,previewUrl,view,mediaDuration]);
 
   function update(patch:Partial<Capsule>){
     if(!current)return;
@@ -225,7 +227,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
     if(capsules.length>=40)return;
     const c:Capsule={
       id:crypto.randomUUID(),title:(fr?"Capsule ":"Clip ")+String(capsules.length+1).padStart(2,"0"),
-      start:0,end:0,format:project.format,style:"quote",caption:"",bubble:"",
+      start:0,end:Math.min(20,project.timeline.duration),format:project.format,style:"quote",caption:"",bubble:"",
       background:"original",keying:{...defaultChroma,enabled:false},
       textPosition:"bottom",status:"draft",timingSource:"unmatched",origin:"manual",
     };
@@ -296,6 +298,21 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const timeValid=!!current&&hasValidTiming(current,project.timeline.duration);
   const previewDuration=timeValid&&current&&mediaDuration>0
     ?Math.max(0,Math.min(current.end,mediaDuration)-current.start):0;
+  const savedDuration=current&&current.end>current.start?current.end-current.start:20;
+  const trimLimit=Math.max(0,Math.min(600,project.timeline.duration-(current?.start??0),
+    mediaDuration>0?mediaDuration-(current?.start??0):600));
+  function adjustDuration(seconds:number,commit:boolean){
+    if(!current||!Number.isFinite(seconds)||trimLimit<.1)return;
+    const duration=Math.min(trimLimit,Math.max(.1,Math.round(seconds*10)/10));
+    const end=Math.min(current.start+trimLimit,Math.round((current.start+duration)*1000)/1000);
+    const player=videoRef.current;
+    if(player&&player.readyState>=1){
+      player.pause();
+      player.currentTime=Math.min(end,Math.max(0,player.duration-.001));
+      setPlayTime(player.currentTime);
+    }
+    if(commit&&end!==current.end)update({end});
+  }
   const previewElapsed=current?Math.min(previewDuration,Math.max(0,playTime-current.start)):0;
   const djEvents=current?.djEvents;
   const editingImage=imageEditor?.clipId===current?.id?imageEditor:null;
@@ -591,7 +608,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             onTimeUpdate={e=>{
               const player=e.currentTarget;
               const end=current?current.start+previewDuration:0;
-              if(current&&previewDuration&&player.currentTime>=end){
+              if(current&&previewDuration&&!player.paused&&player.currentTime>=end){
                 player.pause();
                 if(player.currentTime>end)player.currentTime=end;
               }
@@ -662,6 +679,63 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
             onAdjust={editingImage?placement=>setImageEditor({...editingImage,placement}):undefined}/>
         </div>
         </div>
+        {current&&<fieldset key={current.id} style={{minWidth:0,margin:".75rem 0",padding:".75rem",border:"1px solid #75863c",borderRadius:8}}>
+          <legend>{fr?"Ajuster la fin de la séquence":"Adjust the end of the clip"}</legend>
+          <label style={{display:"block"}}>
+            {fr?"Ajustement précis":"Fine adjustment"} · {(Math.min(trimLimit,Math.max(.1,savedDuration+durationOffset/10))).toFixed(1)} s
+            <input type="range" min={-100} max={100} step={1} value={durationOffset}
+              disabled={trimLimit<.1}
+              aria-valuetext={`${durationOffset/10} s`}
+              style={{display:"block",width:"100%",margin:".45rem 0 0",accentColor:"#ccff00"}}
+              onPointerDown={event=>{
+                event.currentTarget.setPointerCapture(event.pointerId);
+                durationDrag.current=0;
+              }}
+              onChange={event=>{
+                const offset=Number(event.currentTarget.value);
+                if(durationDrag.current===null)adjustDuration(savedDuration+offset/10,true);
+                else{
+                  durationDrag.current=offset;
+                  setDurationOffset(offset);
+                  adjustDuration(savedDuration+offset/10,false);
+                }
+              }}
+              onLostPointerCapture={()=>{
+                const offset=durationDrag.current;
+                durationDrag.current=null;
+                setDurationOffset(0);
+                if(offset)adjustDuration(savedDuration+offset/10,true);
+              }}
+              onPointerCancel={()=>{
+                durationDrag.current=null;
+                setDurationOffset(0);
+                adjustDuration(savedDuration,false);
+              }}/>
+          </label>
+          <div aria-hidden="true" style={{height:10,marginInline:8,position:"relative",opacity:.65,
+            backgroundImage:"repeating-linear-gradient(90deg, #e9eddc77 0 1px, transparent 1px 100%), repeating-linear-gradient(90deg, #e9eddc 0 1px, transparent 1px 100%)",
+            backgroundSize:"0.5% 45%, 5% 100%",backgroundRepeat:"repeat-x",backgroundPosition:"left top"}}>
+            <span style={{position:"absolute",left:"50%",height:"100%",width:2,background:"#ccff00"}}/>
+          </div>
+          <div aria-hidden="true" style={{display:"flex",justifyContent:"space-between",fontSize:".75rem"}}>
+            <span>−10 s</span><span>0</span><span>+10 s</span>
+          </div>
+          <label style={{display:"block",marginTop:".6rem"}}>
+            {fr?"Durée totale (secondes)":"Total duration (seconds)"}
+            <input key={savedDuration} type="number" min={.1} max={trimLimit} step={.1}
+              disabled={trimLimit<.1} defaultValue={Math.round(savedDuration*10)/10}
+              onBlur={event=>{
+                if(event.currentTarget.value!==event.currentTarget.defaultValue){
+                  const value=event.currentTarget.valueAsNumber;
+                  if(Number.isFinite(value)){
+                    adjustDuration(value,true);
+                    event.currentTarget.value=String(Math.min(trimLimit,Math.max(.1,Math.round(value*10)/10)));
+                  }else event.currentTarget.value=event.currentTarget.defaultValue;
+                }
+              }}
+              onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();event.currentTarget.blur();}}}/>
+          </label>
+        </fieldset>}
         {current&&layers.bubble&&selectedStyle!=="none"&&<details className="studio-bubble-placement">
           <summary>{fr?"Placement de la bulle":"Bubble placement"} · {format}</summary>
           <div className="studio-dj-placement-tools">
