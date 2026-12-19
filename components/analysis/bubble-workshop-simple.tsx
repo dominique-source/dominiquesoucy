@@ -59,11 +59,11 @@ const reporters=[
 function builtinReporter(capsule?: Capsule) {
   return capsule?.questionAttribution!=="verified" ? reporters.find(r=>r.name===capsule?.journalistName) : undefined;
 }
-function TimeField({value,onChange}:{value:number;onChange:(v:number)=>void}){
+function TimeField({value,onChange}:{value:number;onChange:(v:number)=>number}){
  const format=(v:number)=>{const n=Math.max(0,Math.round(v*10)/10);return String(Math.floor(n/60)).padStart(2,"0")+":"+String(Math.floor(n%60)).padStart(2,"0")+(n%1? "."+Math.round(n%1*10):"")};
  const [draft,setDraft]=useState(format(value));
  useEffect(()=>setDraft(format(value)),[value]);
- const commit=()=>{const m=draft.trim().match(/^(\d+):([0-5]?\d)(?:[.,](\d{1,3}))?$/);if(m){const n=Number(m[1])*60+Number(m[2])+Number("0."+(m[3]||"0"));if(n<=7200){onChange(n);setDraft(format(n));return;}}setDraft(format(value));};
+ const commit=()=>{const m=draft.trim().match(/^(\d+):([0-5]?\d)(?:[.,](\d{1,3}))?$/);if(m){const n=Number(m[1])*60+Number(m[2])+Number("0."+(m[3]||"0"));if(n!==value&&n<=7200){setDraft(format(onChange(n)));return;}}setDraft(format(value));};
  return <input type="text" inputMode="text" placeholder="01:15" value={draft} onChange={e=>setDraft(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.currentTarget.blur();}}}/>;
 }
 function reporterUrl(id:string){return "/assets/studio/reporters/"+id+".png"}
@@ -298,21 +298,37 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const timeValid=!!current&&hasValidTiming(current,project.timeline.duration);
   const previewDuration=timeValid&&current&&mediaDuration>0
     ?Math.max(0,Math.min(current.end,mediaDuration)-current.start):0;
-  const savedDuration=current&&current.end>current.start?current.end-current.start:20;
-  const trimLimit=Math.max(0,Math.min(600,project.timeline.duration-(current?.start??0),
-    mediaDuration>0?mediaDuration-(current?.start??0):600));
-  function adjustDuration(seconds:number,commit:boolean){
-    if(!current||!Number.isFinite(seconds)||trimLimit<.1)return;
-    const duration=Math.min(trimLimit,Math.max(.1,Math.round(seconds*10)/10));
-    const end=Math.min(current.start+trimLimit,Math.round((current.start+duration)*1000)/1000);
+  const sourceEnd=Math.min(project.timeline.duration,mediaDuration||Infinity);
+  const trimStart=current?.start??0;
+  const trimEnd=current&&current.end>trimStart
+    ? Math.min(current.end,sourceEnd)
+    : Math.min(trimStart+20,sourceEnd);
+  const minEnd=trimStart+.1;
+  const maxEnd=Math.min(sourceEnd,trimStart+600);
+  const displayedEnd=Math.min(maxEnd,Math.max(minEnd,trimEnd+durationOffset/10));
+
+  function seekTrimFrame(time:number){
     const player=videoRef.current;
-    if(player&&player.readyState>=1){
-      player.pause();
-      player.currentTime=Math.min(end,Math.max(0,player.duration-.001));
-      setPlayTime(player.currentTime);
-    }
-    if(commit&&end!==current.end)update({end});
+    if(!player||player.readyState<1)return;
+    player.pause();
+    player.currentTime=Math.min(time,Math.max(0,player.duration-.001));
+    setPlayTime(player.currentTime);
   }
+
+  function moveTrimPoint(point:"start"|"end",time:number,commit=true){
+    if(!current||!Number.isFinite(time)||sourceEnd<.1)return current?.[point]??0;
+    const min=point==="start"?Math.max(0,trimEnd-600):minEnd;
+    const max=point==="start"?sourceEnd-.1:maxEnd;
+    if(max<min)return current[point];
+    const next=Math.round(Math.min(max,Math.max(min,time))*1000)/1000;
+    seekTrimFrame(next);
+    if(commit&&(next!==current[point]||current.end<=current.start)){
+      const end=next+.1>trimEnd ? Math.min(sourceEnd,next+20) : trimEnd;
+      update(point==="start"?{start:next,end}:{end:next});
+    }
+    return next;
+  }
+
   const previewElapsed=current?Math.min(previewDuration,Math.max(0,playTime-current.start)):0;
   const djEvents=current?.djEvents;
   const editingImage=imageEditor?.clipId===current?.id?imageEditor:null;
@@ -680,39 +696,59 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         </div>
         </div>
         {current&&<fieldset key={current.id} style={{minWidth:0,margin:".75rem 0",padding:".75rem",border:"1px solid #75863c",borderRadius:8}}>
-          <legend>{fr?"Ajuster la fin de la séquence":"Adjust the end of the clip"}</legend>
-          <label style={{display:"block"}}>
-            {fr?"Ajustement précis":"Fine adjustment"} · {(Math.min(trimLimit,Math.max(.1,savedDuration+durationOffset/10))).toFixed(1)} s
+          <legend>{fr?"Découpage de la séquence":"Clip trimming"}</legend>
+          <div className="studio-bubble-timing" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 14rem), 1fr))",gap:".75rem"}}>
+            {(["start","end"] as const).map(point=>{
+              const name=point==="start"?(fr?"Début":"Start"):(fr?"Fin":"End");
+              const time=point==="start"?trimStart:trimEnd;
+              return <div key={point} style={{minWidth:0}}>
+                <label>{name} (min:s)
+                  <TimeField value={time} onChange={value=>moveTrimPoint(point,value)}/>
+                </label>
+                <div role="group" aria-label={name} style={{display:"flex",gap:".35rem",marginTop:".35rem"}}>
+                  {[-10,10].map(step=><button key={step} type="button" className="analysis-secondary"
+                    aria-label={`${name} ${step>0?"+10":"−10"} s`}
+                    onClick={()=>moveTrimPoint(point,time+step)}>{step>0?"+10":"−10"} s</button>)}
+                </div>
+              </div>;
+            })}
+          </div>
+          <label style={{display:"block",marginTop:".85rem"}}>
+            {fr?"Ajuster la fin au dixième":"Fine-tune the end"}
             <input type="range" min={-100} max={100} step={1} value={durationOffset}
-              disabled={trimLimit<.1}
-              aria-valuetext={`${durationOffset/10} s`}
-              style={{display:"block",width:"100%",margin:".45rem 0 0",accentColor:"#ccff00"}}
+              disabled={maxEnd<minEnd}
+              aria-valuetext={clipTime(Math.max(0,displayedEnd))}
+              style={{display:"block",width:"100%",margin:".45rem 0 0",accentColor:"#ccff00",touchAction:"none"}}
+              onChange={event=>moveTrimPoint("end",trimEnd+Number(event.currentTarget.value)/10)}
               onPointerDown={event=>{
+                if(event.button!==0)return;
+                event.preventDefault();
+                event.currentTarget.focus();
                 event.currentTarget.setPointerCapture(event.pointerId);
                 durationDrag.current=0;
               }}
-              onChange={event=>{
-                const offset=Number(event.currentTarget.value);
-                if(durationDrag.current===null)adjustDuration(savedDuration+offset/10,true);
-                else{
-                  durationDrag.current=offset;
-                  setDurationOffset(offset);
-                  adjustDuration(savedDuration+offset/10,false);
-                }
+              onPointerMove={event=>{
+                if(durationDrag.current===null||!event.currentTarget.hasPointerCapture(event.pointerId))return;
+                const rect=event.currentTarget.getBoundingClientRect();
+                const offset=Math.max(-100,Math.min(100,Math.round((event.clientX-rect.left-8)/Math.max(1,rect.width-16)*200-100)));
+                durationDrag.current=offset;
+                setDurationOffset(offset);
+                moveTrimPoint("end",trimEnd+offset/10,false);
               }}
-              onLostPointerCapture={()=>{
+              onPointerUp={()=>{
                 const offset=durationDrag.current;
                 durationDrag.current=null;
                 setDurationOffset(0);
-                if(offset)adjustDuration(savedDuration+offset/10,true);
+                if(offset!==null)moveTrimPoint("end",trimEnd+offset/10,offset!==0);
               }}
-              onPointerCancel={()=>{
+              onLostPointerCapture={()=>{
+                if(durationDrag.current===null)return;
                 durationDrag.current=null;
                 setDurationOffset(0);
-                adjustDuration(savedDuration,false);
+                seekTrimFrame(trimEnd);
               }}/>
           </label>
-          <div aria-hidden="true" style={{height:10,marginInline:8,position:"relative",opacity:.65,
+          <div aria-hidden="true" style={{height:10,marginInline:8,position:"relative",
             backgroundImage:"repeating-linear-gradient(90deg, #e9eddc77 0 1px, transparent 1px 100%), repeating-linear-gradient(90deg, #e9eddc 0 1px, transparent 1px 100%)",
             backgroundSize:"0.5% 45%, 5% 100%",backgroundRepeat:"repeat-x",backgroundPosition:"left top"}}>
             <span style={{position:"absolute",left:"50%",height:"100%",width:2,background:"#ccff00"}}/>
@@ -720,21 +756,23 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
           <div aria-hidden="true" style={{display:"flex",justifyContent:"space-between",fontSize:".75rem"}}>
             <span>−10 s</span><span>0</span><span>+10 s</span>
           </div>
-          <label style={{display:"block",marginTop:".6rem"}}>
-            {fr?"Durée totale (secondes)":"Total duration (seconds)"}
-            <input key={savedDuration} type="number" min={.1} max={trimLimit} step={.1}
-              disabled={trimLimit<.1} defaultValue={Math.round(savedDuration*10)/10}
-              onBlur={event=>{
-                if(event.currentTarget.value!==event.currentTarget.defaultValue){
-                  const value=event.currentTarget.valueAsNumber;
-                  if(Number.isFinite(value)){
-                    adjustDuration(value,true);
-                    event.currentTarget.value=String(Math.min(trimLimit,Math.max(.1,Math.round(value*10)/10)));
-                  }else event.currentTarget.value=event.currentTarget.defaultValue;
-                }
-              }}
-              onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();event.currentTarget.blur();}}}/>
-          </label>
+          <div style={{display:"flex",flexWrap:"wrap",gap:".5rem 1.25rem",marginTop:".6rem",fontVariantNumeric:"tabular-nums"}}>
+            <span>{fr?"Fin":"End"} <strong>{clipTime(Math.max(0,displayedEnd))}</strong></span>
+            <span>{fr?"Durée":"Duration"} <strong>{clipTime(Math.max(0,displayedEnd-trimStart))}</strong></span>
+          </div>
+          <div className="studio-bubble-timing" style={{marginTop:".6rem"}}>
+            <label>{fr?"Durée totale (min:s)":"Total duration (min:s)"}
+              <TimeField value={Math.max(0,trimEnd-trimStart)}
+                onChange={value=>Math.max(0,moveTrimPoint("end",trimStart+value)-trimStart)}/>
+            </label>
+          </div>
+          <button type="button" className="analysis-secondary" style={{marginTop:".6rem"}}
+            disabled={!previewDuration} onClick={()=>{
+              const player=videoRef.current;
+              if(!player)return;
+              seekTrimFrame(trimStart+Math.max(0,previewDuration-3));
+              void player.play().catch(()=>setInfo(fr?"Impossible de lire l’aperçu.":"Unable to play the preview."));
+            }}>{fr?"Écouter les 3 dernières secondes":"Play the last 3 seconds"}</button>
         </fieldset>}
         {current&&layers.bubble&&selectedStyle!=="none"&&<details className="studio-bubble-placement">
           <summary>{fr?"Placement de la bulle":"Bubble placement"} · {format}</summary>
@@ -950,12 +988,6 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
           aria-pressed={format===v} className={format===v?"active":""}
           onClick={()=>update({format:v})}>{v}</button>)}
       </div>
-      <strong>{fr?"5. VÉRIFIE LE DÉBUT ET LA FIN":"5. CHECK START AND END"}</strong>
-        <p className="analysis-note">{fr?"Les repères viennent normalement de la transcription. Ne change les repères que si l’extrait n’a pas été reconnu.":"Timing normally comes from transcription. Only adjust timestamps if the clip wasn't matched."}</p>
-        <div className="studio-bubble-timing">
-          <label>{fr?"Début (min:sec)":"Start (min:sec)"}<TimeField key={current.id+"-start"} value={current.start} onChange={start=>update({start})}/></label>
-          <label>{fr?"Fin (min:sec)":"End (min:sec)"}<TimeField key={current.id+"-end"} value={current.end} onChange={end=>update({end})}/></label>
-        </div>
       <details className="studio-simple-details"><summary>{fr?"OPTIONS AVANCÉES":"ADVANCED OPTIONS"}</summary>
         {selectedStyle!=="quote"&&selectedStyle!=="none"&&<label>{fr?"Origine de la question":"Question source"}
           <select value={current.questionAttribution||"reconstructed"}
@@ -966,8 +998,8 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         </label>}
       </details>
       {!timeValid&&<p className="studio-bubble-warning">{fr?
-        "L’IA n’a pas trouvé un début et une fin fiables. Tu peux voir la bulle, mais le rendu sera bloqué jusqu’à correction des repères ci-dessus.":
-        "AI has not found reliable start/end points. You can preview the bubble, but rendering is blocked until timestamps are fixed above."}</p>}
+        "L’IA n’a pas trouvé un début et une fin fiables. Tu peux voir la bulle, mais le rendu sera bloqué jusqu’à correction des repères sous l’aperçu.":
+        "AI has not found reliable start/end points. You can preview the bubble, but rendering is blocked until timestamps below the preview are fixed."}</p>}
       {!textValid&&<p className="studio-bubble-warning">{fr?"Écris un texte court : 180 caractères maximum, ou 3 questions de 100 caractères. La vidéo garde son audio complet.":"Use a short text: 180 characters maximum, or 3 questions of 100 characters. The full video audio remains intact."}</p>}
       <div className="studio-clip-review">
       <p role="status"><strong>{current.title}</strong><span>{reviewLabels[current.review??"pending"]}</span></p>
@@ -981,7 +1013,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
         {(current.review==="approved"||current.review==="rejected")&&<button type="button" className="analysis-secondary"
           onClick={()=>reviewClip("pending")}>{fr?"REMETTRE À VALIDER":"RESET REVIEW"}</button>}
       </div>
-      {!timeValid&&<small>{fr?"Vérifie les repères ci-dessus avant d’approuver.":"Check timing above before approving."}</small>}
+      {!timeValid&&<small>{fr?"Vérifie les repères sous l’aperçu avant d’approuver.":"Check timing below the preview before approving."}</small>}
     </div>
       {selectedStyle!=="none"&&<details className="studio-simple-details"><summary>{fr?"TÉLÉCHARGEMENT PNG (FACULTATIF)":"PNG DOWNLOAD (OPTIONAL)"}</summary><div className="studio-bubble-png-action">
         <button type="button" className="analysis-primary studio-bubble-lab-big"
