@@ -34,9 +34,28 @@ def aligned_words(transcript, intervals, duration_ms):
     """Map exact normalized character spans only, using whole MFA intervals."""
     words = [{"text": word, "start": None, "end": None, "status": "unmatched"}
              for word in transcript.split()]
+    intervals = [row for row in intervals if row[2].strip().lower() not in {"", "<eps>", "<sil>", "sil"}]
     expected = [normalize(word["text"]) for word in words]
     observed = [normalize(row[2]) if not re.fullmatch(r"<[^>]+>|\[[^\]]+\]", row[2]) else "�"
                 for row in intervals]
+    def assign(word, first, last):
+        begin = round(intervals[first][0] * 1000)
+        finish = round(intervals[last][1] * 1000)
+        if 0 <= begin < finish <= duration_ms:
+            word.update(start=begin, end=finish, status="aligned")
+
+    spoken = [(word, token) for word, token in zip(words, expected) if token]
+    for word, token in zip(words, expected):
+        if not token:
+            word["status"] = "punctuation"
+    if len(spoken) == len(observed) and all(
+        token == label or label == "�" for (_, token), label in zip(spoken, observed)
+    ):
+        for index, ((word, token), label) in enumerate(zip(spoken, observed)):
+            if token == label:
+                assign(word, index, index)
+        return words
+
     spans = {}
     pos = 0
     for i, token in enumerate(observed):
@@ -58,7 +77,6 @@ def aligned_words(transcript, intervals, duration_ms):
         start, end = pos, pos + len(token)
         pos = end
         if not token:
-            word["status"] = "punctuation"
             continue
         while blocks[block_index].size and blocks[block_index].a + blocks[block_index].size <= start:
             block_index += 1
@@ -71,10 +89,7 @@ def aligned_words(transcript, intervals, duration_ms):
         # A repeated token in a shifted matching block is ambiguous.
         if left != right and (left.count(token) > 1 or right.count(token) > 1):
             continue
-        begin = round(intervals[spans[first]][0] * 1000)
-        finish = round(intervals[ends[last]][1] * 1000)
-        if 0 <= begin < finish <= duration_ms:
-            word.update(start=begin, end=finish, status="aligned")
+        assign(word, spans[first], ends[last])
     return words
 
 
