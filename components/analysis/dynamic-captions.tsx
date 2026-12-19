@@ -19,8 +19,13 @@ function download(name: string, content: string, type = "text/plain") {
 }
 
 function numberField(label: string, value: number, min: number, max: number, onChange: (value:number)=>void) {
-  return <label key={label}>{label}<input type="number" value={value} min={min} max={max}
-    onChange={event=>{const next = event.currentTarget.valueAsNumber; if (Number.isFinite(next)) onChange(Math.min(max, Math.max(min, next)));}}/></label>;
+  return <label key={label}>{label}<input key={value} type="number" defaultValue={value} min={min} max={max}
+    onBlur={event=>{
+      const parsed = event.currentTarget.valueAsNumber;
+      const next = Number.isFinite(parsed) ? Math.min(max, Math.max(min, Math.round(parsed))) : value;
+      event.currentTarget.value = String(next);
+      if (next !== value) onChange(next);
+    }} onKeyDown={event=>{if(event.key==="Enter")event.currentTarget.blur();}}/></label>;
 }
 
 export function DynamicCaptions({ projectId, transcript, source, fr }: {
@@ -45,6 +50,19 @@ export function DynamicCaptions({ projectId, transcript, source, fr }: {
   const [interval, setIntervalDraft] = useState({start:"",end:""});
   const [ready, setReady] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
+  const wordList = useRef<HTMLDivElement>(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(()=>{
+    if (!playing) return;
+    let frame = 0;
+    const update = () => {
+      if (!audio.current || audio.current.paused) return;
+      setTime(audio.current.currentTime * 1000);
+      frame = requestAnimationFrame(update);
+    };
+    frame = requestAnimationFrame(update);
+    return ()=>cancelAnimationFrame(frame);
+  },[playing]);
   const operation = useRef<AbortController>(null);
   const running = !!progress;
 
@@ -75,6 +93,7 @@ export function DynamicCaptions({ projectId, transcript, source, fr }: {
     if (!file) return;
     const url = URL.createObjectURL(file);
     setAudioUrl(url);
+    setPlaying(false);
     setAudioLength(0);
     setTime(0);
     setWave([]);
@@ -110,6 +129,16 @@ export function DynamicCaptions({ projectId, transcript, source, fr }: {
   const current = result && result.transcript === text && result.profile === profile ? result : undefined;
   const cues = current ? captionCues(current, settings) : [];
   const activeCue = cues.find(cue=>cue.start<=time && time<cue.end);
+  const activeWord = current?.words.findIndex(item=>item.start!==null&&item.start<=time&&time<(item.end??0)) ?? -1;
+  useEffect(()=>{
+    const list = wordList.current;
+    const item = list?.children[activeWord];
+    if (!list || !item || !playing) return;
+    const bounds = list.getBoundingClientRect();
+    const row = item.getBoundingClientRect();
+    if (row.top < bounds.top) list.scrollTop += row.top - bounds.top;
+    if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
+  },[activeWord,playing]);
   const word = selected === undefined ? undefined : current?.words[selected];
   const unmatched = current?.words.filter(item=>item.status==="unmatched").length ?? 0;
   const tooLong = audioLength>60000;
@@ -214,6 +243,7 @@ export function DynamicCaptions({ projectId, transcript, source, fr }: {
     {audioUrl&&<div className={styles.audio}>
       <audio ref={audio} src={audioUrl} controls preload="metadata"
         onLoadedMetadata={e=>setAudioLength(Math.round(e.currentTarget.duration*1000))}
+        onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)}
         onTimeUpdate={e=>setTime(e.currentTarget.currentTime*1000)}
         onError={()=>setError(fr?"Le navigateur ne peut pas lire ce fichier. Essaie sa version WAV.":"The browser cannot play this file. Try its WAV version.")}/>
       {wave.length>0&&<svg className={styles.wave} viewBox="0 0 320 48" preserveAspectRatio="none" aria-hidden="true">
@@ -226,9 +256,9 @@ export function DynamicCaptions({ projectId, transcript, source, fr }: {
     </div>}
     {current&&<>
       <p role="status">{unmatched} {fr?"mot(s) sans repère. Les exports texte chronométrés utilisent uniquement les mots vérifiés par le moteur ou corrigés à la main.":"unaligned word(s). Timed subtitle exports use aligned or manually corrected words."}</p>
-      <div className={styles.words} aria-label={fr?"Mots de la transcription":"Transcript words"}>
+      <div ref={wordList} className={styles.words} aria-label={fr?"Mots de la transcription":"Transcript words"}>
         {current.words.map((item,index)=><button type="button" key={index} disabled={item.status==="punctuation"} aria-pressed={selected===index}
-          data-active={item.start!==null&&item.start<=time&&time<(item.end??0)} data-missing={item.status==="unmatched"}
+          data-active={index===activeWord} data-missing={item.status==="unmatched"}
           title={item.start===null?(fr?"Sans repère":"Unaligned"):captionTime(item.start)}
           onClick={()=>{setSelected(index);setIntervalDraft({start:item.start?.toString()??"",end:item.end?.toString()??""});if(item.start!==null)seek(item.start);}}>{item.text}</button>)}
       </div>
