@@ -37,10 +37,34 @@
 .player :global(.video-placeholder-unobstructed::after),
 .player :global(.video-placeholder-unobstructed::before) { content: none; }
 .player :global(.video-activation-below) { margin: 1.1rem auto 0; text-align: center; }
-.player :global(.video-activation-below .button) { background: #fff0da; color: #231513; border-color: #fff0da; }
-.player :global(.video-provider-note) { text-align: center; }
-.player :global(.video-provider-note) { color: #f0d6b7; font-size: .75rem; margin: .45rem 0 0; }
-.episodeLabel { color: #fff3df; font-weight: 800; margin: .9rem 0 0; }
+.player :global(.video-activation-below .button) {
+  background:
+    linear-gradient(#fffaf4, #fffaf4) padding-box,
+    repeating-linear-gradient(135deg, #bb2438 0 10px, #fffaf4 10px 17px, #174787 17px 27px, #fffaf4 27px 34px) border-box;
+  border: 5px solid transparent;
+  border-radius: 999px;
+  color: #172b4c;
+}
+.player :global(.video-activation-below .button:hover) {
+  background:
+    linear-gradient(#f1f5fc, #f1f5fc) padding-box,
+    repeating-linear-gradient(135deg, #bb2438 0 10px, #fffaf4 10px 17px, #174787 17px 27px, #fffaf4 27px 34px) border-box;
+}
+.player :global(.video-activation-below .button:focus-visible) {
+  outline: 2px solid #fffaf4;
+  outline-offset: 4px;
+}
+.player :global(.video-provider-note),
+.player .episodeLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .episodes { max-width: 95rem; margin-inline: auto; padding: 1.25rem clamp(1rem, 5vw, 4rem); }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .toolbar h3 { margin: 0; color: inherit; }
