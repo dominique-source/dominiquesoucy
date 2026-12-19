@@ -601,7 +601,7 @@ export function ProductionStudio({lang,initialProject}:{lang:"fr"|"en";initialPr
     </header>
     <details className="studio-simple-details">
       <summary>Dynamic Captions Studio</summary>
-      <DynamicCaptions key={project.id} projectId={project.id} transcript={project.transcript} source={files.audio} fr={fr}/>
+      <DynamicCaptions key={project.id} projectId={project.id} transcript={project.transcript} timedWords={project.timedWords} source={files.audio ?? files.main} fr={fr}/>
     </details>
     {transcriptionFailure&&<div className="studio-transcription-banner" role="alert">
       <strong>{fr?"TRANSCRIPTION EN ÉCHEC":"TRANSCRIPTION FAILED"}</strong>

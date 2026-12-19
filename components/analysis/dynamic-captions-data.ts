@@ -11,6 +11,9 @@ export type CaptionResult = {
   profile: string;
   words: CaptionWord[];
   textGrid: string;
+  waveform?: number[];
+  segments?: number;
+  failedSegments?: number;
 };
 export type CaptionSettings = {
   count: number; dynamic: boolean; uppercase: boolean; punctuation: boolean;
@@ -106,4 +109,22 @@ export function correctedTextGrid(result: CaptionResult) {
     ]),
     "",
   ].join("\n");
+}
+
+export function transcriptSrt(words: readonly {word: string; start: number; end: number}[]) {
+  const cues: CaptionCue[] = [];
+  let current: CaptionCue | undefined;
+  for (const entry of words) {
+    const start = Math.round(entry.start * 1000);
+    const end = Math.round(entry.end * 1000);
+    if (!entry.word.trim() || !Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start) continue;
+    if (!current || ((start - current.end > 1000 || end - current.start > 24000) && start >= current.end)) {
+      current = {start, end, text: entry.word};
+      cues.push(current);
+    } else {
+      current.end = Math.max(end, current.end);
+      current.text += " " + entry.word;
+    }
+  }
+  return cues.length ? subtitleFile(cues, false) : "";
 }

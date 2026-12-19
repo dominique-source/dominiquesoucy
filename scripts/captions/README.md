@@ -18,13 +18,15 @@ python scripts/captions/worker.py
 
 Copie le jeton du terminal dans le panneau. Le service écoute sur `127.0.0.1:8765`. Si tu utilises un aperçu Vercel, ajoute son origine exacte à `CAPTIONS_ORIGINS` avant de lancer le service. Par exemple, `CAPTIONS_ORIGINS='https://mon-apercu.vercel.app,http://localhost:3000' python scripts/captions/worker.py`. Autorise l’accès au réseau local si Chromium le demande. Si le navigateur bloque le loopback depuis HTTPS, ouvre le Studio local sur `http://localhost:3000` avec sa configuration habituelle et sa session privée.
 
-## Valider sur un extrait
+## Aligner un épisode complet
 
-1. Coupe une minute maximum dans Premiere. L’audio et la transcription doivent couvrir exactement le même passage et commencer au même repère.
-2. Choisis un passage qui contient du français québécois, des pauses, un terme de basketball et un passage en anglais. Vérifie la transcription avant l’alignement.
-3. Écoute le début, le milieu et la fin. Clique sur les mots à vérifier, y compris les noms propres et les transitions de langue. Les repères stockés sont exprimés à la milliseconde. La précision réelle reste celle de l’alignement acoustique.
-4. Corrige les bornes nécessaires dans le panneau. Le JSON et le CSV gardent chaque mot et son statut. Les SRT et VTT omettent les mots sans repère, signalés à l’écran. Le TextGrid corrigé contient les intervalles édités et les silences. Le TextGrid MFA brut conserve la sortie originale.
-5. Importe le SRT sur le même repère que l’extrait dans Premiere. Conserve le fichier de style JSON pour reproduire le lettrage. Vérifie le résultat à l’image dans Premiere avant de passer aux épisodes complets.
+1. Choisis le média complet. Le Studio accepte notamment WAV, MP3, M4A, MP4 et MOV et envoie le fichier directement au moteur local. Le service extrait la première piste audio.
+2. Clique sur **Copier la transcription du projet** si le projet dispose de mots horodatés, ou importe un SRT qui couvre le même média. Les repères servent à découper automatiquement les passages pour MFA. Tu peux corriger les mots sans changer les repères. Sans SRT, le moteur accepte le texte brut et tente un alignement d’un seul bloc, une méthode moins adaptée aux épisodes longs.
+3. Lance la synchronisation. Le moteur traite les passages, puis réunit les repères en temps absolu sur le média original. Il n’y a pas de plafond de durée ni de taille imposé par le Studio. Le temps et l’espace de travail nécessaires dépendent de ton Mac et du média.
+4. Vérifie quelques passages au début, au milieu et à la fin, particulièrement les changements de langue et le vocabulaire de basketball. Corrige les repères nécessaires. Les mots sans repère restent signalés, même quand un passage entier manque.
+5. Exporte un seul SRT pour Premiere. JSON et CSV conservent les mots et leurs statuts. TextGrid conserve les intervalles édités. Le TextGrid MFA réuni contient les intervalles d’origine décalés sur l’épisode.
+
+Si tu utilisais la version de 60 secondes, arrête l’ancien processus et relance `python scripts/captions/worker.py` depuis la version mise à jour du dépôt. Colle le jeton affiché dans le terminal dans le panneau.
 
 Les durées de sous-titres sont des cibles. Un sous-titre peut rester sous le minimum lorsqu’il manque de place avant le suivant. Un mot plus long que la durée maximale conserve sa durée entière. Les réglages de présentation et le décalage ne modifient pas les repères source.
 

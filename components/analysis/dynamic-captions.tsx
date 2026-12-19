@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { captionCues, captionTime, subtitleFile, correctedTextGrid } from "./dynamic-captions-data";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { captionCues, captionTime, subtitleFile, correctedTextGrid, transcriptSrt } from "./dynamic-captions-data";
 import type { CaptionResult, CaptionSettings } from "./dynamic-captions-data";
 import styles from "./dynamic-captions.module.css";
 
@@ -28,13 +28,34 @@ function numberField(label: string, value: number, min: number, max: number, onC
     }} onKeyDown={event=>{if(event.key==="Enter")event.currentTarget.blur();}}/></label>;
 }
 
-export function DynamicCaptions({ projectId, transcript, source, fr }: {
-  projectId: string; transcript: string; source?: File | null; fr: boolean;
+function cache<T>(key: string, value?: T): Promise<T | undefined> {
+  return new Promise((resolve, reject) => {
+    const opening = indexedDB.open("dom-soucy-captions", 1);
+    opening.onupgradeneeded = () => opening.result.createObjectStore("projects");
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const db = opening.result;
+      const tx = db.transaction("projects", value === undefined ? "readonly" : "readwrite");
+      const projects = tx.objectStore("projects");
+      const request = value === undefined ? projects.get(key) : projects.put(value, key);
+      tx.oncomplete = () => { db.close(); resolve(value === undefined ? request.result : undefined); };
+      tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  });
+}
+
+type Saved = {
+  text: string; profile: string; result?: CaptionResult; settings: CaptionSettings;
+  typography: typeof initialStyle; audioIdentity?: string;
+};
+
+export function DynamicCaptions({ projectId, transcript, timedWords, source, fr }: {
+  projectId: string; transcript: string; timedWords: readonly {word:string;start:number;end:number}[]; source?: File | null; fr: boolean;
 }) {
   const key = `dynamic-captions:${projectId}`;
   const [file, setFile] = useState<File>();
   const [audioUrl, setAudioUrl] = useState("");
-  const [wave, setWave] = useState<number[]>([]);
+  const [page, setPage] = useState(0);
   const [audioLength, setAudioLength] = useState(0);
   const [time, setTime] = useState(0);
   const [text, setText] = useState("");
@@ -67,26 +88,28 @@ export function DynamicCaptions({ projectId, transcript, source, fr }: {
   const running = !!progress;
 
   useEffect(()=>{
-    try {
-      const saved = localStorage.getItem(key);
-      if (saved) {
-        const data = JSON.parse(saved);
-        setText(data.text);
-        setProfile(data.profile);
-        setResult(data.result);
-        setAudioIdentity(data.audioIdentity ?? "");
-        setSettings(data.settings);
-        setTypography(data.typography);
-      }
-    } catch { /* Unavailable local storage leaves the current session usable. */ }
-    setReady(true);
-    return ()=>operation.current?.abort();
+    let active = true;
+    void (async()=>{
+      try {
+        const saved = await cache<Saved>(key) ?? JSON.parse(localStorage.getItem(key) ?? "null") as Saved | null;
+        if (active && saved) {
+          setText(saved.text);
+          setProfile(saved.profile);
+          setResult(saved.result);
+          setSettings(saved.settings);
+          setTypography(saved.typography);
+          setAudioIdentity(saved.audioIdentity ?? "");
+        }
+      } catch { /* Current session remains usable. */ }
+      if (active) setReady(true);
+    })();
+    return ()=>{ active=false; operation.current?.abort(); };
   },[key]);
 
   useEffect(()=>{
     if (!ready) return;
-    try { localStorage.setItem(key, JSON.stringify({text, profile, result, settings, typography, audioIdentity})); }
-    catch { setError(fr?"Stockage local indisponible. Exporte le JSON pour garder une copie.":"Local storage unavailable. Export JSON to keep a copy."); }
+    void cache<Saved>(key,{text, profile, result, settings, typography, audioIdentity})
+      .catch(()=>setError(fr?"Stockage local indisponible. Exporte le JSON pour garder une copie.":"Local storage unavailable. Export JSON to keep a copy."));
   },[ready,key,text,profile,result,settings,typography,audioIdentity,fr]);
 
   useEffect(()=>{
@@ -96,26 +119,13 @@ export function DynamicCaptions({ projectId, transcript, source, fr }: {
     setPlaying(false);
     setAudioLength(0);
     setTime(0);
-    setWave([]);
-    let canceled = false;
-    const context = new AudioContext();
-    void file.arrayBuffer().then(buffer=>context.decodeAudioData(buffer)).then(decoded=>{
-      if (canceled) return;
-      const samples = decoded.getChannelData(0);
-      const bucket = Math.max(1, Math.floor(samples.length/320));
-      setWave(Array.from({length:320}, (_, i)=>{
-        let peak = 0;
-        for (let j=i*bucket; j<Math.min(samples.length,(i+1)*bucket); j+=8) peak=Math.max(peak,Math.abs(samples[j]));
-        return peak;
-      }));
-    }).catch(()=>{}).finally(()=>{ if (context.state !== "closed") void context.close(); });
-    return ()=>{ canceled=true; URL.revokeObjectURL(url); };
+    return ()=>URL.revokeObjectURL(url);
   },[file]);
 
   function chooseAudio(chosen?: File) {
     if (!chosen) return;
-    if (!/\.(mp3|wav|m4a)$/i.test(chosen.name) || chosen.size > 25 * 1024 * 1024) {
-      setError(fr?"Choisis un MP3, WAV ou M4A de 25 Mo maximum.":"Choose an MP3, WAV or M4A up to 25 MB.");
+    if (!/\.(mp3|wav|m4a|mp4|mov|flac|webm)$/i.test(chosen.name) || !chosen.size) {
+      setError(fr?"Choisis un fichier audio ou vidéo pris en charge.":"Choose a supported audio or video file.");
       return;
     }
     const identity = JSON.stringify([chosen.name, chosen.size, chosen.lastModified]);
@@ -123,33 +133,39 @@ export function DynamicCaptions({ projectId, transcript, source, fr }: {
     setAudioIdentity(identity);
     setFile(chosen);
     setSelected(undefined);
+    setPage(0);
     setError("");
   }
 
   const current = result && result.transcript === text && result.profile === profile ? result : undefined;
-  const cues = current ? captionCues(current, settings) : [];
+  const cues = useMemo(()=>current ? captionCues(current, settings) : [],[current,settings]);
+  const wave = current?.waveform ?? [];
+  const pageSize = 150;
   const activeCue = cues.find(cue=>cue.start<=time && time<cue.end);
   const activeWord = current?.words.findIndex(item=>item.start!==null&&item.start<=time&&time<(item.end??0)) ?? -1;
   useEffect(()=>{
     const list = wordList.current;
-    const item = list?.children[activeWord];
+    if (playing && activeWord >= 0 && Math.floor(activeWord/pageSize) !== page) {
+      setPage(Math.floor(activeWord/pageSize));
+      return;
+    }
+    const item = list?.children[activeWord - page*pageSize];
     if (!list || !item || !playing) return;
     const bounds = list.getBoundingClientRect();
     const row = item.getBoundingClientRect();
     if (row.top < bounds.top) list.scrollTop += row.top - bounds.top;
     if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
-  },[activeWord,playing]);
+  },[activeWord,playing,page]);
   const word = selected === undefined ? undefined : current?.words[selected];
   const unmatched = current?.words.filter(item=>item.status==="unmatched").length ?? 0;
-  const tooLong = audioLength>60000;
 
   async function synchronize() {
-    if (!file || !text.trim() || text.length > 12000 || !token.trim() || running || tooLong) return;
+    if (!file || !text.trim() || !token.trim() || running) return;
     const controller = new AbortController();
     operation.current = controller;
-    const headers = {Authorization:`Bearer ${token.trim()}`, "Content-Type":"application/json"};
+    const authorization = `Bearer ${token.trim()}`;
     const request = async (url: string, init?: RequestInit) => {
-      const response = await fetch(url,{...init,headers,signal:controller.signal,cache:"no-store"});
+      const response = await fetch(url,{...init,headers:{Authorization:authorization,...init?.headers},signal:controller.signal,cache:"no-store"});
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? response.statusText);
       return data;
@@ -157,23 +173,19 @@ export function DynamicCaptions({ projectId, transcript, source, fr }: {
     setError("");
     setSelected(undefined);
     setResult(undefined);
+    setPage(0);
     setProgress({step:"queued",value:0});
     try {
-      const encoded = await new Promise<string>((resolve, reject)=>{
-        const reader = new FileReader();
-        reader.onload=()=>resolve(String(reader.result).split(",")[1]);
-        reader.onerror=()=>reject(reader.error);
-        reader.readAsDataURL(file);
-      });
-      const {id} = await request(endpoint,{method:"POST",body:JSON.stringify({audio:encoded, transcript:text, profile})});
-      for(let attempt=0; attempt<450; attempt++){
+      setProgress({step:"uploading",value:0});
+      const {id} = await request(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({transcript:text, profile})});
+      await request(`${endpoint}/${id}/audio`,{method:"POST",body:file});
+      while (!controller.signal.aborted) {
         const job = await request(`${endpoint}/${id}`);
         if (job.stage==="error") throw new Error(job.error);
         if (job.stage==="done"){setResult(job.result);return;}
         setProgress({step:job.stage,value:job.progress});
         await new Promise(resolve=>window.setTimeout(resolve,1000));
       }
-      throw new Error(fr?"Le moteur a dépassé le délai de suivi.":"The request timed out.");
     } catch (cause) {
       if (controller.signal.aborted) return;
       setError(cause instanceof TypeError ? (fr?"Moteur local inaccessible. Lance le service sur ton Mac et autorise l’accès local dans le navigateur.":"Start the local service and allow local network access in the browser.") : String(cause));
@@ -203,40 +215,39 @@ export function DynamicCaptions({ projectId, transcript, source, fr }: {
   }
 
   const stage = progress && ({
-    queued:fr?"En attente":"Queued", converting:fr?"Conversion FFmpeg":"FFmpeg conversion",
+    uploading:fr?"Transfert au moteur local":"Uploading to local engine", queued:fr?"En attente":"Queued", converting:fr?"Conversion FFmpeg":"FFmpeg conversion",
     aligning:fr?"Alignement MFA":"MFA alignment", reading:fr?"Lecture du TextGrid":"Reading TextGrid",
   }[progress.step] ?? progress.step);
 
   return <section className={styles.panel} aria-label="Dynamic Captions Studio">
     <h2>Dynamic Captions Studio</h2>
-    <p>{fr?"Prototype · extrait de 60 secondes maximum. L’audio est envoyé au moteur sur ton Mac.":"Prototype · up to 60 seconds. Audio is sent to the engine on your Mac."}</p>
-    <fieldset disabled={running}>
+    <p>{fr?"Traite un épisode complet sur ton Mac. Pour les épisodes longs, utilise les repères du projet ou un fichier SRT.":"Process a full episode on your Mac. For long episodes, use project timings or an SRT file."}</p>
+    <fieldset disabled={running || !ready}>
       <legend>{fr?"Audio et transcription":"Audio and transcript"}</legend>
       <div className={styles.row}>
-        <label>MP3, WAV, M4A<input type="file" accept=".mp3,.wav,.m4a" onChange={e=>chooseAudio(e.target.files?.[0])}/></label>
-        {source&&<button type="button" className="analysis-secondary" onClick={()=>chooseAudio(source)}>{fr?"Reprendre l’audio du projet":"Use project audio"}</button>}
+        <label>MP3, WAV, M4A, MP4, MOV, FLAC, WebM<input type="file" accept=".mp3,.wav,.m4a,.mp4,.mov,.flac,.webm" onChange={e=>chooseAudio(e.target.files?.[0])}/></label>
+        {source&&<button type="button" className="analysis-secondary" onClick={()=>chooseAudio(source)}>{fr?"Reprendre le média du projet":"Use project media"}</button>}
       </div>
       {file&&<p>{file.name}</p>}
       <div className={styles.row}>
-        <label>{fr?"Importer la transcription":"Import transcript"} (.txt)<input type="file" accept=".txt,text/plain"
-          onChange={e=>{const chosen=e.target.files?.[0];if(chosen)void chosen.text().then(value=>{if(value.length<=12000)setText(value);else setError(fr?"Le texte dépasse 12 000 caractères.":"Transcript exceeds 12,000 characters.");}).catch(()=>setError(fr?"Lecture du texte impossible.":"Cannot read the transcript."));}}/></label>
-        <button type="button" className="analysis-secondary" disabled={!transcript}
-          onClick={()=>{setText(transcript);if(transcript.length>12000)setError(fr?"Sélectionne le passage qui correspond à ton extrait.":"Keep only the passage matching your excerpt.");}}>
-          {fr?"Copier le texte du projet":"Copy project transcript"}
+        <label>{fr?"Importer la transcription":"Import transcript"} (.txt, .srt)<input type="file" accept=".txt,.srt,text/plain"
+          onChange={e=>{const chosen=e.target.files?.[0];if(chosen)void chosen.text().then(value=>{setText(value);}).catch(()=>setError(fr?"Lecture du texte impossible.":"Cannot read the transcript."));}}/></label>
+        <button type="button" className="analysis-secondary" disabled={!transcript&&!timedWords.length}
+          onClick={()=>{setText(transcriptSrt(timedWords)||transcript);setError("");}}>
+          {fr?"Copier la transcription du projet":"Copy the project transcript"}
         </button>
       </div>
-      <label>{fr?"Texte corrigé de l’extrait":"Corrected excerpt transcript"}<textarea value={text} onChange={e=>setText(e.target.value)} maxLength={12000} rows={5}/></label>
+      <label>{fr?"Transcription corrigée":"Corrected transcript"}<textarea value={text} onChange={e=>setText(e.target.value)} rows={5}/></label>
       <div className={styles.row}>
         <label>{fr?"Profil MFA":"MFA profile"}<select value={profile} onChange={e=>setProfile(e.target.value)}>
           <option value="fr">{fr?"Français (french_mfa)":"French (french_mfa)"}</option>
           <option value="en">{fr?"Anglais (US ARPA)":"English (US ARPA)"}</option>
         </select></label>
         <label>{fr?"Jeton du moteur local":"Local engine token"}<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)}/></label>
-        <button type="button" className="analysis-primary" disabled={!file||!text.trim()||text.length>12000||!token.trim()||tooLong}
+        <button type="button" className="analysis-primary" disabled={!file||!text.trim()||!token.trim()}
           onClick={()=>void synchronize()}>{fr?"Synchroniser avec l’audio":"Synchronize with audio"}</button>
       </div>
     </fieldset>
-    {tooLong&&<p role="alert">{fr?"Exporte d’abord un extrait de 60 secondes maximum.":"Export an excerpt of 60 seconds or less first."}</p>}
     {progress&&<div role="status">{stage} <progress max={100} value={progress.value}/></div>}
     {error&&<p role="alert" className={styles.error}>{error}</p>}
     {result&&!current&&<p role="status">{fr?"Le texte ou le profil a changé. Relance la synchronisation.":"Transcript or profile changed. Synchronize again."}</p>}
@@ -256,11 +267,19 @@ export function DynamicCaptions({ projectId, transcript, source, fr }: {
     </div>}
     {current&&<>
       <p role="status">{unmatched} {fr?"mot(s) sans repère. Les exports texte chronométrés utilisent uniquement les mots vérifiés par le moteur ou corrigés à la main.":"unaligned word(s). Timed subtitle exports use aligned or manually corrected words."}</p>
+      {!!current.failedSegments&&<p role="alert">{current.failedSegments} {fr?"segment(s) sans résultat MFA. Les mots concernés restent sans repère.":"segment(s) without MFA output. Their words remain unaligned."}</p>}
+      {current.words.length>pageSize&&<div className={styles.row}>
+        <button type="button" className="analysis-secondary" disabled={!page} onClick={()=>{audio.current?.pause();setPage(page-1);}}>←</button>
+        <span>{page*pageSize+1}–{Math.min((page+1)*pageSize,current.words.length)} / {current.words.length}</span>
+        <button type="button" className="analysis-secondary" disabled={(page+1)*pageSize>=current.words.length} onClick={()=>{audio.current?.pause();setPage(page+1);}}>→</button>
+      </div>}
       <div ref={wordList} className={styles.words} aria-label={fr?"Mots de la transcription":"Transcript words"}>
-        {current.words.map((item,index)=><button type="button" key={index} disabled={item.status==="punctuation"} aria-pressed={selected===index}
+        {current.words.slice(page*pageSize,(page+1)*pageSize).map((item,offset)=>{
+          const index = page*pageSize+offset;
+          return <button type="button" key={index} disabled={item.status==="punctuation"} aria-pressed={selected===index}
           data-active={index===activeWord} data-missing={item.status==="unmatched"}
           title={item.start===null?(fr?"Sans repère":"Unaligned"):captionTime(item.start)}
-          onClick={()=>{setSelected(index);setIntervalDraft({start:item.start?.toString()??"",end:item.end?.toString()??""});if(item.start!==null)seek(item.start);}}>{item.text}</button>)}
+          onClick={()=>{setSelected(index);setIntervalDraft({start:item.start?.toString()??"",end:item.end?.toString()??""});if(item.start!==null)seek(item.start);}}>{item.text}</button>; })}
       </div>
       {word&&<div className={styles.row}>
         <strong>{word.text}</strong>
