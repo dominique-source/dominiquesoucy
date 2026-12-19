@@ -1,0 +1,25 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,900&display=swap");
+
+.panel { display: grid; gap: 1rem; padding: clamp(.8rem, 3vw, 1.8rem); }
+.panel h2, .panel p { margin: 0; }
+.panel fieldset { min-width: 0; border: 1px solid #66703c; border-radius: .5rem; padding: .75rem; display: grid; gap: .75rem; }
+.panel legend { padding-inline: .35rem; font-weight: 700; }
+.panel label { display: grid; gap: .3rem; min-width: 0; }
+.panel input:not([type=checkbox],[type=range]), .panel textarea, .panel select {
+  background: #141711; color: inherit; border: 1px solid #707850; border-radius: .35rem; padding: .45rem; max-width: 100%;
+}
+.panel input[type=number] { width: 8rem; }
+.panel input[type=range], .panel progress { accent-color: #ccff00; }
+.row, .checks { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; }
+.checks label { display: flex; align-items: center; gap: .35rem; }
+.audio { display: grid; gap: .35rem; }
+.audio audio, .wave { width: 100%; }
+.wave { height: 5rem; background: #141711; }
+.words { display: flex; flex-wrap: wrap; gap: .3rem; max-height: 14rem; overflow: auto; padding: .3rem; }
+.words button { color: #f4f4ef; background: #181b15; border: 1px solid #757d5c; padding: .35rem .5rem; border-radius: .25rem; }
+.words button[data-active="true"] { color: #0a0a0a; background: #ccff00; }
+.words button[aria-pressed="true"] { outline: 2px solid #ccff00; }
+.words button[data-missing="true"] { color: #ffbdac; border-color: #dd7462; }
+.preview { position: relative; aspect-ratio: 16/9; width: min(100%, 640px); overflow: hidden; background: #0a0a0a; border: 1px solid #66703c; }
+.preview div { position: absolute; width: max-content; max-width: 95%; text-align: center; line-height: .96; font: italic 900 3rem/.96 "Barlow Condensed", "Arial Narrow", sans-serif; }
+.error { color: #ffb4a3; }
