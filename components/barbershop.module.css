@@ -10,24 +10,12 @@
 }
 .stage h2 {
   color: inherit;
-  margin: 0;
+  margin: 0 0 clamp(1.25rem, 2.8vw, 2.5rem);
   font-size: clamp(2rem, 5vw, 5.5rem);
   line-height: 1;
   text-wrap: balance;
 }
 .stage h2 span { font-size: .65em; vertical-align: .12em; }
-.stage .intro {
-  width: fit-content;
-  max-width: 100%;
-  margin: .85rem auto 1.6rem;
-  padding: .45rem .85rem;
-  text-align: center;
-  color: #fff3df;
-  background: #1a100c;
-  border-radius: 6px;
-  font-size: clamp(1rem, 1.5vw, 1.3rem);
-  font-weight: 600;
-}
 .player { width: min(58vw, 940px); margin-inline: auto; }
 .player :global(.adaptive-video .video-frame) {
   box-shadow: 0 0 0 2px #e74d40, 0 12px 34px #000a;
