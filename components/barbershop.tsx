@@ -32,7 +32,6 @@ export function Barbershop({ lang }: { lang: Locale }) {
     <section id="barbershop" className={styles.section} aria-labelledby="barbershop-title">
       <div className={styles.stage}>
         <h2 id="barbershop-title"><span aria-hidden="true">💈</span> The Barbershop Talk Series</h2>
-        <p className={styles.intro}>{fr ? "Un projet sans studio, dans une ambiance ultra-décontractée." : "Conversations outside the studio, in a laid-back setting."}</p>
         <div className={styles.player}>
           <AdaptiveVideo
             key={active.video}
