@@ -64,7 +64,9 @@ function TimeField({value,onChange}:{value:number;onChange:(v:number)=>number}){
  const [draft,setDraft]=useState(format(value));
  useEffect(()=>setDraft(format(value)),[value]);
  const commit=()=>{const m=draft.trim().match(/^(\d+):([0-5]?\d)(?:[.,](\d{1,3}))?$/);if(m){const n=Number(m[1])*60+Number(m[2])+Number("0."+(m[3]||"0"));if(n!==value&&n<=7200){setDraft(format(onChange(n)));return;}}setDraft(format(value));};
- return <input type="text" inputMode="text" placeholder="01:15" value={draft} onChange={e=>setDraft(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.currentTarget.blur();}}}/>;
+ return <input type="text" inputMode="text" placeholder="02:39.8" spellCheck={false}
+   style={{display:"block",boxSizing:"border-box",width:"100%",minHeight:40,padding:".45rem .65rem",marginTop:".3rem",border:"1px solid #89975a",borderRadius:6,background:"#1c2116",color:"inherit",fontVariantNumeric:"tabular-nums"}}
+   value={draft} onChange={e=>setDraft(e.target.value)} onBlur={commit} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();e.currentTarget.blur();}}}/>;
 }
 function reporterUrl(id:string){return "/assets/studio/reporters/"+id+".png"}
 const options: {style:Style;number:string;fr:string;en:string}[] = [
@@ -134,8 +136,8 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
   const freezeCanvas=useRef<HTMLCanvasElement>(null);
   const freezeKey=useRef("");
   const [playTime,setPlayTime]=useState(0);
-  const [durationOffset,setDurationOffset]=useState(0);
-  const durationDrag=useRef<number|null>(null);
+  const [trimDrag,setTrimDrag]=useState<{point:"start"|"end";offset:number}|null>(null);
+  const trimDragRef=useRef<typeof trimDrag>(null);
   const [imageEditor,setImageEditor]=useState<{
     clipId:string;asset:string;placement:DjPlacement;eventId?:string;pad?:string;saveSlot?:(placement:DjPlacement)=>boolean;
   }|null>(null);
@@ -305,7 +307,10 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
     : Math.min(trimStart+20,sourceEnd);
   const minEnd=trimStart+.1;
   const maxEnd=Math.min(sourceEnd,trimStart+600);
-  const displayedEnd=Math.min(maxEnd,Math.max(minEnd,trimEnd+durationOffset/10));
+  const minStart=Math.max(0,trimEnd-600);
+  const maxStart=trimEnd-.1;
+  const displayedStart=trimDrag?.point==="start"?Math.min(maxStart,Math.max(minStart,trimStart+trimDrag.offset/10)):trimStart;
+  const displayedEnd=trimDrag?.point==="end"?Math.min(maxEnd,Math.max(minEnd,trimEnd+trimDrag.offset/10)):trimEnd;
 
   function seekTrimFrame(time:number){
     const player=videoRef.current;
@@ -317,13 +322,13 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
 
   function moveTrimPoint(point:"start"|"end",time:number,commit=true){
     if(!current||!Number.isFinite(time)||sourceEnd<.1)return current?.[point]??0;
-    const min=point==="start"?Math.max(0,trimEnd-600):minEnd;
+    const min=point==="start"?minStart:minEnd;
     const max=point==="start"?sourceEnd-.1:maxEnd;
     if(max<min)return current[point];
     const next=Math.round(Math.min(max,Math.max(min,time))*1000)/1000;
     seekTrimFrame(next);
     if(commit&&(next!==current[point]||current.end<=current.start)){
-      const end=next+.1>trimEnd ? Math.min(sourceEnd,next+20) : trimEnd;
+      const end=Math.round((trimEnd-next)*1000)<100 ? Math.min(sourceEnd,next+20) : trimEnd;
       update(point==="start"?{start:next,end}:{end:next});
     }
     return next;
@@ -702,9 +707,7 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
               const name=point==="start"?(fr?"Début":"Start"):(fr?"Fin":"End");
               const time=point==="start"?trimStart:trimEnd;
               return <div key={point} style={{minWidth:0}}>
-                <label>{name} (min:s)
-                  <TimeField value={time} onChange={value=>moveTrimPoint(point,value)}/>
-                </label>
+                <strong>{name}</strong>
                 <div role="group" aria-label={name} style={{display:"flex",gap:".35rem",marginTop:".35rem"}}>
                   {[-10,10].map(step=><button key={step} type="button" className="analysis-secondary"
                     aria-label={`${name} ${step>0?"+10":"−10"} s`}
@@ -713,56 +716,70 @@ export function BubbleWorkshopSimple({lang,project,master,view,onReviewClips,onO
               </div>;
             })}
           </div>
-          <label style={{display:"block",marginTop:".85rem"}}>
-            {fr?"Ajuster la fin au dixième":"Fine-tune the end"}
-            <input type="range" min={-100} max={100} step={1} value={durationOffset}
-              disabled={maxEnd<minEnd}
-              aria-valuetext={clipTime(Math.max(0,displayedEnd))}
-              style={{display:"block",width:"100%",margin:".45rem 0 0",accentColor:"#ccff00",touchAction:"none"}}
-              onChange={event=>moveTrimPoint("end",trimEnd+Number(event.currentTarget.value)/10)}
-              onPointerDown={event=>{
-                if(event.button!==0)return;
-                event.preventDefault();
-                event.currentTarget.focus();
-                event.currentTarget.setPointerCapture(event.pointerId);
-                durationDrag.current=0;
-              }}
-              onPointerMove={event=>{
-                if(durationDrag.current===null||!event.currentTarget.hasPointerCapture(event.pointerId))return;
-                const rect=event.currentTarget.getBoundingClientRect();
-                const offset=Math.max(-100,Math.min(100,Math.round((event.clientX-rect.left-8)/Math.max(1,rect.width-16)*200-100)));
-                durationDrag.current=offset;
-                setDurationOffset(offset);
-                moveTrimPoint("end",trimEnd+offset/10,false);
-              }}
-              onPointerUp={()=>{
-                const offset=durationDrag.current;
-                durationDrag.current=null;
-                setDurationOffset(0);
-                if(offset!==null)moveTrimPoint("end",trimEnd+offset/10,offset!==0);
-              }}
-              onLostPointerCapture={()=>{
-                if(durationDrag.current===null)return;
-                durationDrag.current=null;
-                setDurationOffset(0);
-                seekTrimFrame(trimEnd);
-              }}/>
-          </label>
-          <div aria-hidden="true" style={{height:10,marginInline:8,position:"relative",
-            backgroundImage:"repeating-linear-gradient(90deg, #e9eddc77 0 1px, transparent 1px 100%), repeating-linear-gradient(90deg, #e9eddc 0 1px, transparent 1px 100%)",
-            backgroundSize:"0.5% 45%, 5% 100%",backgroundRepeat:"repeat-x",backgroundPosition:"left top"}}>
-            <span style={{position:"absolute",left:"50%",height:"100%",width:2,background:"#ccff00"}}/>
-          </div>
-          <div aria-hidden="true" style={{display:"flex",justifyContent:"space-between",fontSize:".75rem"}}>
-            <span>−10 s</span><span>0</span><span>+10 s</span>
-          </div>
-          <div style={{display:"flex",flexWrap:"wrap",gap:".5rem 1.25rem",marginTop:".6rem",fontVariantNumeric:"tabular-nums"}}>
-            <span>{fr?"Fin":"End"} <strong>{clipTime(Math.max(0,displayedEnd))}</strong></span>
-            <span>{fr?"Durée":"Duration"} <strong>{clipTime(Math.max(0,displayedEnd-trimStart))}</strong></span>
-          </div>
-          <div className="studio-bubble-timing" style={{marginTop:".6rem"}}>
+          {(["start","end"] as const).map(point=>{
+            const isStart=point==="start";
+            const base=isStart?trimStart:trimEnd;
+            const min=isStart?minStart:minEnd;
+            const max=isStart?maxStart:maxEnd;
+            const offset=trimDrag?.point===point?trimDrag.offset:0;
+            const adjust=(step:number,commit=true)=>moveTrimPoint(point,Math.min(max,Math.max(min,base+step/10)),commit);
+            return <div key={point} style={{marginTop:".85rem"}}>
+              <label style={{display:"block"}}>
+                {isStart?(fr?"Ajuster le début au dixième":"Fine-tune the start"):(fr?"Ajuster la fin au dixième":"Fine-tune the end")}
+                <input type="range" min={-100} max={100} step={1} value={offset}
+                  disabled={max<min}
+                  aria-valuetext={clipTime(Math.max(0,isStart?displayedStart:displayedEnd))}
+                  style={{display:"block",width:"100%",margin:".45rem 0 0",accentColor:"#ccff00",touchAction:"none"}}
+                  onChange={event=>adjust(Number(event.currentTarget.value))}
+                  onPointerDown={event=>{
+                    if(event.button!==0||trimDragRef.current)return;
+                    event.preventDefault();
+                    event.currentTarget.focus();
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    trimDragRef.current={point,offset:0};
+                  }}
+                  onPointerMove={event=>{
+                    if(trimDragRef.current?.point!==point||!event.currentTarget.hasPointerCapture(event.pointerId))return;
+                    const rect=event.currentTarget.getBoundingClientRect();
+                    const step=Math.max(-100,Math.min(100,Math.round((event.clientX-rect.left-8)/Math.max(1,rect.width-16)*200-100)));
+                    const next={point,offset:step};
+                    trimDragRef.current=next;
+                    setTrimDrag(next);
+                    adjust(step,false);
+                  }}
+                  onPointerUp={event=>{
+                    const drag=trimDragRef.current;
+                    if(drag?.point!==point||!event.currentTarget.hasPointerCapture(event.pointerId))return;
+                    trimDragRef.current=null;
+                    setTrimDrag(null);
+                    adjust(drag.offset,drag.offset!==0);
+                  }}
+                  onLostPointerCapture={()=>{
+                    if(trimDragRef.current?.point!==point)return;
+                    trimDragRef.current=null;
+                    setTrimDrag(null);
+                    seekTrimFrame(base);
+                  }}/>
+              </label>
+              <div aria-hidden="true" style={{height:10,marginInline:8,position:"relative",
+                backgroundImage:"repeating-linear-gradient(90deg, #e9eddc77 0 1px, transparent 1px 100%), repeating-linear-gradient(90deg, #e9eddc 0 1px, transparent 1px 100%)",
+                backgroundSize:"0.5% 45%, 5% 100%",backgroundRepeat:"repeat-x",backgroundPosition:"left top"}}>
+                <span style={{position:"absolute",left:"50%",height:"100%",width:2,background:"#ccff00"}}/>
+              </div>
+              <div aria-hidden="true" style={{display:"flex",justifyContent:"space-between",fontSize:".75rem"}}>
+                <span>−10 s</span><span>0</span><span>+10 s</span>
+              </div>
+            </div>;
+          })}
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%, 8rem), 1fr))",gap:".75rem",marginTop:".8rem"}}>
+            <label>{fr?"Début (min:s)":"Start (min:s)"}
+              <TimeField value={displayedStart} onChange={value=>moveTrimPoint("start",value)}/>
+            </label>
+            <label>{fr?"Fin (min:s)":"End (min:s)"}
+              <TimeField value={displayedEnd} onChange={value=>moveTrimPoint("end",value)}/>
+            </label>
             <label>{fr?"Durée totale (min:s)":"Total duration (min:s)"}
-              <TimeField value={Math.max(0,trimEnd-trimStart)}
+              <TimeField value={Math.max(0,displayedEnd-displayedStart)}
                 onChange={value=>Math.max(0,moveTrimPoint("end",trimStart+value)-trimStart)}/>
             </label>
           </div>
