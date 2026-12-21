@@ -71,8 +71,8 @@ export function automaticCapsuleEffects(
     const nearest = cues.reduce((best, cue) => Math.abs(cue - beat) < Math.abs(best - beat) ? cue : best, Infinity);
     const at = Math.round((Math.abs(nearest - beat) <= .8 ? nearest : beat) * 10) / 10;
     if (at >= duration - .6) break;
-    add(effects.length % 4 === 0 ? "zoom-in" : "zoom-in-slow", at);
-    if (at + 2.3 < duration - .35) add(effects.length % 4 === 1 ? "reset" : "zoom-out-slow", Math.round((at + 2.3) * 10) / 10);
+    add("zoom-in", at);
+    if (at + 2.3 < duration - .35) add("reset", Math.round((at + 2.3) * 10) / 10);
   }
   return effects;
 }
